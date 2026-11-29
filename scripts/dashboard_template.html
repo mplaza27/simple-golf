@@ -468,7 +468,7 @@ const GLOSS = {
 };
 const MAIN = DATA.bag.sets[0].clubs;
 const CLUB = Object.fromEntries(MAIN.map(c=>[c.key,c]));
-const SHORT = {Dr:"Driver","3W":"3W","3H":"3H","7W":"7W","6i":"6i","7i":"7i","8i":"8i","9i":"9i",PW:"PW",AW:"AW","51":"GW","56":"SW","60":"LW",Putter:"Putter"};
+const SHORT = {Dr:"Driver","3W":"3W","3H":"3H","7W":"7W","6i":"6i","7i":"7i","8i":"8i","9i":"9i",PW:"PW",AW:"AW","51":"51°","56":"56°","60":"60°",Putter:"Putter"};
 const nameOf = k => SHORT[k] || k;
 const loftOf = k => CLUB[k]?.loft ?? 99;
 const IRON = k => { const l = loftOf(k); return l >= 24 && l <= 41; };
@@ -614,7 +614,7 @@ function findings(A){
   if (r!=null && r < -0.3) F.push({sev:"warn", t:"Contact tends to slip on your faster swings", b:`Comparing each club only with itself, faster swings had lower smash (r = ${f(r,2)} over ${zs.length} shots, so treat it as a hint, not proof). Groove the path at 70–80% speed first.`});
   const ir = keys.filter(k=>IRON(k) && !clubs[k].partial);
   if (ir.length){ const ratio = mean(ir.map(k=>clubs[k].launch/loftOf(k))); const ex = ir.includes("8i")?"8i":ir[0];
-    if (ratio > 0.7) F.push({sev:"bad", t:"Adding loft at impact (costs ball speed)", b:`${f(clubs[ex].launch)}° launch with a ${loftOf(ex)}° ${nameOf(ex)}; Tour players launch at about half their loft. Extra loft at impact turns speed into height instead of ball speed. Ball-first contact with hands ahead is the fix.`}); }
+    if (ratio > 0.7) F.push({sev:"bad", t:"Adding loft at impact (costs ball speed)", b:`${f(clubs[ex].launch)}° launch with a ${/^\d+$/.test(ex)?nameOf(ex):`${loftOf(ex)}° ${nameOf(ex)}`}; Tour players launch at about half their loft. Extra loft at impact turns speed into height instead of ball speed. Ball-first contact with hands ahead is the fix.`}); }
   const fk = keys.filter(k=>!clubs[k].partial && CLUB[k]);
   for (let i=0;i<fk.length-1;i++){ const a=fk[i], b=fk[i+1], gap=clubs[a].carry-clubs[b].carry, cav=clubs[a].caveat||clubs[b].caveat;
     if (gap < 0) F.push({sev:"bad", t:`${nameOf(a)} went shorter than the ${nameOf(b)}`, b:`${nameOf(a)} carried ${f(clubs[a].carry,0)} yd vs ${f(clubs[b].carry,0)} for the ${nameOf(b)} (good contact only), so the ${nameOf(a)} isn't adding distance right now.`});
@@ -823,7 +823,7 @@ function mainChart(A){
         meta.data.forEach((pt,i)=>{ const k=lk[i]; ctx.fillStyle=alpha(colorOf(k),on(k)?1:.35); ctx.fillText(nameOf(k)+(clubs[k].partial?"*":""), pt.x, pt.y-14); }); ctx.restore();}}],
       options:{maintainAspectRatio:false,parsing:false,interaction:{mode:"nearest",intersect:true},onClick:(e,els)=>{const el=els.find(x=>x.datasetIndex===0); if(el){state.club=lk[el.index];render();}},
         scales:{x:{type:"linear",grid,title:{display:true,text:"Loft (°)"},ticks:{callback:v=>v+"°"}},y:{grid,title:{display:true,text:"Yards"}}},
-        plugins:{legend:{position:"bottom"},tooltip:{callbacks:{title:tipTitle,label:c=>`${nameOf(c.raw.k)} (${c.raw.x}°): ${c.dataset.label.toLowerCase()} ${c.raw.y} yd`}}}}});
+        plugins:{legend:{position:"bottom"},tooltip:{callbacks:{title:tipTitle,label:c=>`${nameOf(c.raw.k)}${/^\d+$/.test(c.raw.k)?"":` (${c.raw.x}°)`}: ${c.dataset.label.toLowerCase()} ${c.raw.y} yd`}}}}});
   }
 }
 
@@ -1092,7 +1092,7 @@ const weekStart = (d=new Date()) => { const x=new Date(d.getFullYear(),d.getMont
 const dkey = d => `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,"0")}-${String(d.getDate()).padStart(2,"0")}`;
 const DAYS = ["Mon","Tue","Wed","Thu","Fri","Sat","Sun"];
 let gpWeek = 0;
-const wname = k => /^\d+$/.test(k) ? `${k}° ${nameOf(k)}` : nameOf(k);
+const wname = k => nameOf(k);
 function benchHTML(B){
   if (!B) return "";
   return `<p class="sub" style="margin:0 0 10px">${esc(B.why)}</p>
