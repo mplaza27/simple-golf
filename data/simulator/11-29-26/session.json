@@ -1,0 +1,11 @@
+{
+  "curated": false,
+  "casual": true,
+  "useClubs": ["51", "56", "60"],
+  "curatedNote": "Casual Sunday session, every shot exported. Only the wedge blocks (low and full for 51°, 56°, 60°) count toward Yardages; the 3-wood and 7-wood swings stay out of Yardages, ranks and Progress.",
+  "caveats": {
+    "7W": "Casual swings (club speed 73–109 mph); not counted.",
+    "3W": "Only 9 casual swings; not counted."
+  },
+  "nextSession": "Friday is measurement day: every club, full routine, Soft ball setting."
+}

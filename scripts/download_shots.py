@@ -1,7 +1,7 @@
 """Download every shot's ALL export from a Uneekor Power U report.
 
 Usage: python3 -I scripts/download_shots.py [MM-DD-YY ...]
-With no args, uses the latest dated folder in golf/data/simulator/. Reads the report link from
+With no args, uses the latest dated folder in golf/data/simulator/. Reads the report link(s) from
 data/simulator/<folder>/link.md and creates <folder>/<club>/<club>_<n>/ (n = 1 for the oldest shot).
 Shots whose folder already has files are skipped.
 """
@@ -26,7 +26,7 @@ CLUB_NAMES = {
     "HYBRID3": "3H", "HYBRID_3": "3H", "IRON6": "6i",
     "IRON7": "7i", "IRON8": "8i", "IRON9": "9i",
     "WEDGE_PITCHING": "PW", "WEDGE_LOB": "AW",
-    "WEDGE_52": "51", "WEDGE_56": "56", "WEDGE_60": "60",
+    "WEDGE_50": "51", "WEDGE_52": "51", "WEDGE_56": "56", "WEDGE_60": "60",
 }
 
 
@@ -47,19 +47,21 @@ def safe_extract(data, dest):
         return len(z.infolist())
 
 
-def download(report_url, out):
-    q = urllib.parse.parse_qs(urllib.parse.urlparse(report_url).query)
-    rid, key = q["id"][0], q["key"][0]
-    dist, speed = q.get("distance", ["yard"])[0], q.get("speed", ["mph"])[0]
-    sessions = json.loads(get(f"{API}/{rid}/{key}"))
-    # A report can contain several blocks for the same club (e.g. two separate 7-iron sets).
-    # Pool them per club and number in time order, so shot numbers never collide.
+def download(report_urls, out):
+    # A day can have several reports, and a report several blocks for the same club (e.g. a low
+    # and a full wedge set). Pool them per club across all reports and number in time order
+    # (client_shot_id runs on across reports), so shot numbers never collide.
     by_club = {}
-    for s in sessions:
-        by_club.setdefault(CLUB_NAMES.get(s["club_name"], s["club_name"]), []).extend(s["shots"])
+    for report_url in report_urls:
+        q = urllib.parse.parse_qs(urllib.parse.urlparse(report_url).query)
+        rid, key = q["id"][0], q["key"][0]
+        dist, speed = q.get("distance", ["yard"])[0], q.get("speed", ["mph"])[0]
+        for s in json.loads(get(f"{API}/{rid}/{key}")):
+            club = CLUB_NAMES.get(s["club_name"], s["club_name"])
+            by_club.setdefault(club, []).extend((sh, rid, key, dist, speed) for sh in s["shots"])
     for club, pool in by_club.items():
-        shots = sorted(pool, key=lambda x: int(x["client_shot_id"]))  # oldest first
-        for n, shot in enumerate(shots, 1):
+        shots = sorted(pool, key=lambda x: int(x[0]["client_shot_id"]))  # oldest first
+        for n, (shot, rid, key, dist, speed) in enumerate(shots, 1):
             dest = out / club / f"{club}_{n}"
             if dest.is_dir() and any(dest.iterdir()):
                 print(f"{dest.relative_to(out)}  (already downloaded, skipped)")
@@ -77,11 +79,11 @@ def folder_date(p):
         return None
 
 
-def read_link(folder):
-    m = re.search(r"https://my\.uneekor\.com/\S+", (folder / "link.md").read_text())
-    if not m:
+def read_links(folder):
+    links = re.findall(r"https://my\.uneekor\.com/\S+", (folder / "link.md").read_text())
+    if not links:
         raise SystemExit(f"no Uneekor link found in {folder / 'link.md'}")
-    return m.group(0)
+    return links
 
 
 if __name__ == "__main__":
@@ -94,7 +96,7 @@ if __name__ == "__main__":
         folders = [max(dated, key=folder_date)]
     for folder in folders:
         print(f"== {folder.name}")
-        download(read_link(folder), folder)
+        download(read_links(folder), folder)
 
     import importlib.util  # rebuild golf/index.html (works under python -I)
     spec = importlib.util.spec_from_file_location("build_dashboard", Path(__file__).with_name("build_dashboard.py"))

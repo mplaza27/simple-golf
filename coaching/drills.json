@@ -664,14 +664,20 @@
     {
       "club": "51",
       "type": "Low",
-      "carry": null,
-      "how": "Measure it next session"
+      "carry": [
+        47,
+        56
+      ],
+      "how": "Ball back, hands ahead, short finish"
     },
     {
       "club": "51",
       "type": "Full, high",
-      "carry": null,
-      "how": "Measure it next session"
+      "carry": [
+        71,
+        81
+      ],
+      "how": "Normal ball position, full finish"
     }
   ],
   "principles": [
