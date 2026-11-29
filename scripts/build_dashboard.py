@@ -145,6 +145,9 @@ def build():
     analysis = COACHING_DIR / "analysis.md"   # notes for the "All sessions" view
     data = {
         "sessions": sessions,
+        # Days with a sim session (from folder names), so the Practice tab can tick them off automatically.
+        # Published on purpose (the user chose this); sessions themselves still show month only.
+        "simDays": [folder_date(f).strftime("%Y-%m-%d") for f in folders if (f / "session.json").exists() or any(p.is_dir() for p in f.iterdir())],
         "bag": bag,
         "courses": courses,
         "rounds": public_rounds(),

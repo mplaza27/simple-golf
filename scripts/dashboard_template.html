@@ -1223,6 +1223,19 @@ function planWeek(wk){
 }
 const nextMeasure = () => { const M = DATA.drills?.measure; if (!M) return null; const d = weekStart(), off = DAYS.indexOf(M.day);
   for (let i=0;i<M.every+1;i++){ const x=new Date(d); x.setDate(x.getDate()+7*i); if (isMeasureWeek(dkey(x))){ x.setDate(x.getDate()+off); if (x >= new Date(new Date().toDateString())) return x; } } return null; };
+// Sim days from session folders tick off that day's sim items automatically. A session on a day with no
+// required sim (e.g. Sunday) counts as a make-up for the earliest required sim day that week without one.
+// Manual ticks win: unchecking an auto-ticked box sticks.
+function autoDone(wk){
+  const [y,m,d] = wk.split("-").map(Number), mon = new Date(y,m-1,d), week = planWeek(wk), out = {}, hit = new Set(), spare = [];
+  (DATA.simDays||[]).forEach(s=>{ const [a,b,c] = s.split("-").map(Number), x = new Date(a,b-1,c), i = Math.round((x-mon)/864e5);
+    if (i<0 || i>6) return; const w = week[i];
+    if ((w.sim||[]).length){ hit.add(i); w.sim.forEach((_,j)=>out[`${w.day}:s${j}`]=true); } else spare.push(i); });
+  spare.forEach(()=>{ const i = week.findIndex((w,j)=>(w.sim||[]).length && !w.simOptional && !hit.has(j)); if (i<0) return;
+    hit.add(i); week[i].sim.forEach((_,j)=>out[`${week[i].day}:s${j}`]=true); });
+  return out;
+}
+const weekDone = (all, wk) => ({...autoDone(wk), ...(all[wk]||{})});
 let gpDay = null;   // selected day index in the strip (null = today)
 const dayItems = w => [...(w.sim||[]).map((x,j)=>({...x, key:`${w.day}:s${j}`, sim:true, opt:!!w.simOptional})), ...(w.home||[]).map((x,j)=>({...x, key:`${w.day}:h${j}`}))];
 const simMins = w => (w.sim||[]).reduce((a,x)=>a+x.m,0);
@@ -1232,10 +1245,10 @@ function renderPractice(){
   const D = DATA.drills || {}, [lo,hi] = D.simRange || [45,65];
   const all = store.get("golf-week-v1", {});
   const mon = weekStart(); mon.setDate(mon.getDate() + 7*gpWeek);
-  const wk = dkey(mon), done = all[wk] || {}, week = planWeek(wk);
+  const wk = dkey(mon), done = weekDone(all, wk), week = planWeek(wk);
   const todayIdx = gpWeek===0 ? (new Date().getDay()+6)%7 : -1;
   const sel = gpDay ?? (todayIdx>=0 ? todayIdx : 0), w = week[sel];
-  const stat = key => { const ws = all[key] || {}; let t=0, n=0; planWeek(key).forEach(d=>dayItems(d).forEach(x=>{ if (x.opt) return; t++; if (ws[x.key]) n++; })); return {t, n, pct: t ? n/t : 0}; };
+  const stat = key => { const ws = weekDone(all, key); let t=0, n=0; planWeek(key).forEach(d=>dayItems(d).forEach(x=>{ if (x.opt) return; t++; if (ws[x.key]) n++; })); return {t, n, pct: t ? n/t : 0}; };
   const simFull = d => (d.sim||[]).length && d.sim.every((_,j)=>done[`${d.day}:s${j}`]);
   const S = stat(wk), sims = week.filter(d=>(d.sim||[]).length && !d.simOptional), simDone = sims.filter(simFull).length, extra = week.filter(d=>d.simOptional && simFull(d)).length;
   const hist = [-5,-4,-3,-2,-1,0].map(o=>{ const d=weekStart(); d.setDate(d.getDate()+7*o); return {o, label: d.toLocaleDateString(undefined,{month:"short",day:"numeric"}), ...stat(dkey(d))}; });
