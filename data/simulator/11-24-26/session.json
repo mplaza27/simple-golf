@@ -5,10 +5,10 @@
     "7i": "Possible outlier: carried only ~2 yd more than the 8-iron. Retest next session."
   },
   "nextSession": "Hit 7-iron through driver (7i, 6i, 7W, 3H, 3W, Driver) to retest the 7-iron and measure the long clubs.",
-  "yardageSkip": [
+  "inBetweenWedges": [
     "51",
     "56",
     "60"
   ],
-  "yardageSkipNote": "Wedges here were in-between swings (neither the low nor the full shot), so they stay out of the Yardages low/full rows."
+  "inBetweenNote": "Wedges here were in-between swings (neither the low nor the full shot), so they stay as plain 51\u00b0/56\u00b0/60\u00b0 and out of the Yardages low/full rows."
 }

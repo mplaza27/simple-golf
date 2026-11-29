@@ -474,6 +474,29 @@ const loftOf = k => CLUB[k]?.loft ?? 99;
 const IRON = k => { const l = loftOf(k); return l >= 24 && l <= 41; };
 const WEDGE = k => loftOf(k) > 41 && loftOf(k) < 99;
 const COLORS = {Dr:"#e9a178","3W":"#e8c170","5W":"#e4b06a","3H":"#d6d07a","7W":"#b4d07a","6i":"#8fcf8a","7i":"#6cc4a4","8i":"#e3c97a","9i":"#e09078",PW:"#b9a3e3",AW:"#84bcd9","51":"#e39bc0","56":"#b8a48c","60":"#9fb3ad"};
+Object.assign(COLORS, {"51L":"#f2c9de","56L":"#dccbb4","60L":"#c9dcd6","51M":"#c98aa9","56M":"#9c8b76","60M":"#82958f"});
+// Wedges with a low and a full window in drills.json are tracked as two clubs: "60L" (low) and "60F" (full).
+// Shots are split at the midpoint between the two carry windows; in-between swings are "60M" (mid). baseKey("60L") = "60".
+const SPLIT = {};
+(DATA.drills?.wedgeShots||[]).forEach(w=>{ const W = (DATA.drills.wedgeShots).filter(x=>x.club===w.club && x.carry), lo = W.find(x=>/low/i.test(x.type)), hi = W.find(x=>!/low/i.test(x.type));
+  if (lo && hi && CLUB[w.club] && SPLIT[w.club]==null) SPLIT[w.club] = (lo.carry[1] + hi.carry[0]) / 2; });
+const baseKey = k => /^\d+[LFM]$/.test(k) ? k.slice(0,-1) : k;
+Object.keys(SPLIT).forEach(k=>{ const c = CLUB[k];
+  CLUB[k+"F"] = {...c, key:k+"F", label:`${c.label} · full`}; CLUB[k+"L"] = {...c, key:k+"L", label:`${c.label} · low`, loft:c.loft+.5};
+  CLUB[k+"M"] = {...c, key:k+"M", label:`${c.label} · in-between`, loft:c.loft+.25};
+  SHORT[k+"F"] = `${k}° full`; SHORT[k+"L"] = `${k}° low`; SHORT[k+"M"] = `${k}° mid`; COLORS[k+"F"] = COLORS[k]; });
+function splitClubs(clubs, meta={}){
+  const out = {};
+  for (const [k, sh] of Object.entries(clubs)){
+    if (SPLIT[k]==null) { (out[k] ||= []).push(...sh); continue; }
+    // "inBetweenWedges": wedges hit with in-between swings (neither low nor full) become k+"M" (mid).
+    if ((meta.inBetweenWedges||[]).includes(k)) { (out[k+"M"] ||= []).push(...sh); continue; }
+    sh.forEach(r => (out[k + (r.carry!=null && r.carry < SPLIT[k] ? "L" : "F")] ||= []).push(r));
+  }
+  return out;
+}
+// The full wedge shares the club's benchmarks.
+[BENCH, AMATEUR].forEach(T => Object.values(T).forEach(t => { if (t && typeof t==="object") Object.keys(SPLIT).forEach(k=>{ if (t[k]!=null && t[k+"F"]==null) t[k+"F"] = t[k]; }); }));
 const colorOf = k => COLORS[k] || "#93a796";
 const alpha = (hex,a) => { const n=parseInt(hex.slice(1),16); return `rgba(${n>>16},${(n>>8)&255},${n&255},${a})`; };
 
@@ -507,20 +530,21 @@ const grid = {color:"rgba(233,229,211,.06)"};
 
 /* ================= analysis ================= */
 function analyze(s){
-  const keys = Object.keys(s.clubs).sort((a,b)=>loftOf(a)-loftOf(b));
-  const ironSpeed = mean(keys.filter(IRON).flatMap(k=>s.clubs[k].map(r=>r.clubSpeed)));
+  const src = s.combined ? s.clubs : splitClubs(s.clubs, s.meta||{});
+  const keys = Object.keys(src).sort((a,b)=>loftOf(a)-loftOf(b));
+  const ironSpeed = mean(keys.filter(IRON).flatMap(k=>src[k].map(r=>r.clubSpeed)));
   const meta = s.meta || {}, clubs = {};
   for (const k of keys){
     // Mishit = topped/skulled (launch under 8°) or carried under 60% of that club's median: a contact miss, not a sensor error.
     // Club numbers use good-contact shots; mishits are counted separately (sessions exported with mishits left in).
-    const medC = median(s.clubs[k].map(r=>r.carry));
-    const shots = s.clubs[k].map(r=>({...r, key:k, f2p:(r.face!=null&&r.path!=null)?+(r.face-r.path).toFixed(1):null,
-      mishit: s.clubs[k].length>=3 && ((r.launch!=null && r.launch<8) || (r.carry!=null && medC && r.carry<0.6*medC)),
+    const medC = median(src[k].map(r=>r.carry));
+    const shots = src[k].map(r=>({...r, key:k, f2p:(r.face!=null&&r.path!=null)?+(r.face-r.path).toFixed(1):null,
+      mishit: src[k].length>=3 && ((r.launch!=null && r.launch<8) || (r.carry!=null && medC && r.carry<0.6*medC)),
       suspect:(loftOf(k)>=24 && r.smash>1.38) || (loftOf(k)>=27 && loftOf(k)<=41 && r.backSpin<2500)}));
     const good = shots.filter(r=>!r.mishit);
     const g = p => good.map(r=>r[p]);
     const cs = mean(g("clubSpeed"));
-    clubs[k] = { key:k, shots, good, n:shots.length, casual: !!meta.casual && !(meta.useClubs||[]).includes(k), mishits:shots.length-good.length, partial: WEDGE(k) && ironSpeed!=null && cs < 0.9*ironSpeed, caveat: meta.caveats?.[k] || null,
+    clubs[k] = { key:k, shots, good, n:shots.length, casual: !!meta.casual && !(meta.useClubs||[]).includes(baseKey(k)), mishits:shots.length-good.length, partial: WEDGE(k) && ironSpeed!=null && cs < 0.9*ironSpeed, caveat: meta.caveats?.[k] || null,
       carry:mean(g("carry")), total:mean(g("total")), roll:mean(good.map(r=>r.total-r.carry)), carrySd:sd(g("carry")), totalSd:sd(g("total")),
       cmin:Math.min(...vals(g("carry"))), cmax:Math.max(...vals(g("carry"))), sideSd:sd(g("side")),
       smash:median(g("smash")), ball:mean(g("ballSpeed")), club:cs, spin:mean(g("backSpin")), launch:mean(g("launch")),
@@ -615,7 +639,7 @@ function findings(A){
   const ir = keys.filter(k=>IRON(k) && !clubs[k].partial);
   if (ir.length){ const ratio = mean(ir.map(k=>clubs[k].launch/loftOf(k))); const ex = ir.includes("8i")?"8i":ir[0];
     if (ratio > 0.7) F.push({sev:"bad", t:"Adding loft at impact (costs ball speed)", b:`${f(clubs[ex].launch)}° launch with a ${/^\d+$/.test(ex)?nameOf(ex):`${loftOf(ex)}° ${nameOf(ex)}`}; Tour players launch at about half their loft. Extra loft at impact turns speed into height instead of ball speed. Ball-first contact with hands ahead is the fix.`}); }
-  const fk = keys.filter(k=>!clubs[k].partial && CLUB[k]);
+  const fk = keys.filter(k=>!clubs[k].partial && CLUB[k] && !/^\d+[LM]$/.test(k));  // low and mid wedges are control shots, not gaps
   for (let i=0;i<fk.length-1;i++){ const a=fk[i], b=fk[i+1], gap=clubs[a].carry-clubs[b].carry, cav=clubs[a].caveat||clubs[b].caveat;
     if (gap < 0) F.push({sev:"bad", t:`${nameOf(a)} went shorter than the ${nameOf(b)}`, b:`${nameOf(a)} carried ${f(clubs[a].carry,0)} yd vs ${f(clubs[b].carry,0)} for the ${nameOf(b)} (good contact only), so the ${nameOf(a)} isn't adding distance right now.`});
     else if (gap > 20) F.push({sev:"warn", t:`${f(gap,0)} yd hole between the ${nameOf(a)} and ${nameOf(b)}`, b:`${nameOf(a)} ${f(clubs[a].carry,0)} yd, ${nameOf(b)} ${f(clubs[b].carry,0)} yd carry. A club in between would fill it.`});
@@ -648,7 +672,7 @@ const ALL = DATA.sessions.map(analyze);
 // "All sessions": every shot from every session pooled by club (renumbered per club; tag keeps "S1 #3").
 function combineSessions(){
   const clubs = {};
-  DATA.sessions.forEach(s => Object.entries(s.clubs).forEach(([k,shots]) => (s.meta?.casual && !(s.meta.useClubs||[]).includes(k)) || (clubs[k] ||= []).push(...shots.map(r=>({...r, tag:`S${s.seq} #${r.n}`})))));
+  DATA.sessions.forEach(s => Object.entries(splitClubs(s.clubs, s.meta||{})).forEach(([k,shots]) => (s.meta?.casual && !(s.meta.useClubs||[]).includes(baseKey(k))) || (clubs[k] ||= []).push(...shots.map(r=>({...r, tag:`S${s.seq} #${r.n}`})))));
   Object.values(clubs).forEach(L => L.forEach((r,i)=>{ r.n = i+1; }));
   return analyze({combined:true, month:DATA.sessions[DATA.sessions.length-1].month, seq:0, clubs, review:DATA.allReview||"",
     meta:{ caveats:{}, curatedNote: DATA.sessions.map(s=>`Session ${s.seq}: ${s.meta?.curated?"best shots only":"every shot"}${s.meta?.exclude?.length?` (${s.meta.exclude.length} clear mishits excluded)`:""}`).join(" · ") }});
@@ -784,7 +808,7 @@ function mainChart(A){
     if (bench("pga").some(x=>x!=null)) ds.push(tick("PGA","pga","#84bcd9"));
     // Shots sit on a hidden linear axis aligned with the bars, spread slightly side to side so no two dots overlap exactly.
     ds.push({type:"scatter",label:"Shots",order:0,xAxisID:"xs",data:keys.flatMap((k,i)=>{ const sh=clubs[k].shots.filter(r=>r[m.shot]!=null);
-      return sh.map((r,j)=>({x:i+(j-(sh.length-1)/2)*0.07,y:r[m.shot],r})); }),backgroundColor:c=>c.raw?.r?.mishit?"rgba(0,0,0,0)":c.raw?.r&&on(c.raw.r.key)?"rgba(241,234,208,.9)":"rgba(241,234,208,.15)",borderColor:c=>c.raw?.r&&on(c.raw.r.key)?"rgba(241,234,208,.9)":"rgba(241,234,208,.15)",borderWidth:c=>c.raw?.r?.mishit?1.5:0,pointRadius:3,pointHoverRadius:6});
+      return sh.map((r,j)=>({x:i+(j-(sh.length-1)/2)*Math.min(0.07, 0.6/Math.max(1,sh.length-1)),y:r[m.shot],r})); }),backgroundColor:c=>c.raw?.r?.mishit?"rgba(0,0,0,0)":c.raw?.r&&on(c.raw.r.key)?"rgba(241,234,208,.9)":"rgba(241,234,208,.15)",borderColor:c=>c.raw?.r&&on(c.raw.r.key)?"rgba(241,234,208,.9)":"rgba(241,234,208,.15)",borderWidth:c=>c.raw?.r?.mishit?1.5:0,pointRadius:3,pointHoverRadius:6});
     const pct = src => { const ks=keys.filter(k=>!clubs[k].partial&&BENCH[src][k]?.[m.k]!=null&&clubs[k][m.k]!=null); return ks.length?Math.round(mean(ks.map(k=>clubs[k][m.k]/BENCH[src][k][m.k]))*100):null; };
     const pP=pct("pga"), pL=pct("lpga");
     const star = keys.some(k=>clubs[k].partial) ? " * = partial swings (no benchmark)." : "";
@@ -829,8 +853,9 @@ function mainChart(A){
 
 /* ================= club model (measured or estimated) ================= */
 function latestFor(k){
-  for (let i=ALL.length-1;i>=0;i--){ const c=ALL[i].clubs[k]; if (c && !c.partial) return {c, date:sName(i)}; }
-  for (let i=ALL.length-1;i>=0;i--){ const c=ALL[i].clubs[k]; if (c) return {c, date:sName(i)}; }
+  if (SPLIT[k]!=null){ const F = latestFor(k+"F"); if (F) return F; }
+  for (let i=ALL.length-1;i>=0;i--){ const c=ALL[i].clubs[k]; if (c && !c.partial && !c.casual) return {c, date:sName(i)}; }
+  for (let i=ALL.length-1;i>=0;i--){ const c=ALL[i].clubs[k]; if (c && !c.casual) return {c, date:sName(i)}; }
   return null;
 }
 // Clubs not measured yet are estimated from the latest full 7-iron (carry ratio, roll %), or from the AW for wedges.
@@ -933,7 +958,7 @@ function wedgeSplit(k){
   return lo && hi ? {lo, hi} : null;
 }
 function yardStats(k, keep=()=>true){
-  const S = ALL.map((A,i)=>({i, A, sh:(A.clubs[k]?.casual || (A.meta.yardageSkip||[]).includes(k) ? [] : A.clubs[k]?.good||[]).filter(r=>!r.suspect && r.carry!=null && keep(r))})).filter(x=>x.sh.length);
+  const S = ALL.map((A,i)=>({i, A, sh:(A.clubs[k]?.casual ? [] : A.clubs[k]?.good||[]).filter(r=>!r.suspect && r.carry!=null && keep(r))})).filter(x=>x.sh.length);
   if (!S.length) return null;
   const w = recencyWeights(S.length), pts = S.flatMap((x,j)=>x.sh.map(r=>({r, w:w[j]/x.sh.length, latest: j===S.length-1})));
   const W = pts.reduce((a,p)=>a+p.w,0), wm = g => pts.reduce((a,p)=>a+p.w*(g(p.r)??0),0)/W;
@@ -967,9 +992,9 @@ function clubMishit(k){
 function yardRows(){
   const clubs = (DATA.bag.sets[0]?.clubs||[]).filter(c=>c.key && c.key!=="Putter"), rows = [];
   clubs.forEach(c=>{ const k = c.key, sp = wedgeSplit(k), grp = loftOf(k) < 24 ? "Woods & hybrid" : loftOf(k) >= 41 ? "Wedges" : "Irons";
-    if (sp){ const cut = (sp.lo.carry[1] + sp.hi.carry[0]) / 2;  // split at the midpoint between the two windows
-      rows.push({k, grp, label:`${k}°`, sub:"High · full", Y:yardStats(k, r=>r.carry >= cut), win:sp.hi.carry, wedge:true});
-      rows.push({k, grp, label:`${k}°`, sub:"Low", Y:yardStats(k, r=>r.carry < cut), win:sp.lo.carry, wedge:true}); return; }
+    if (sp && SPLIT[k]!=null){  // tracked as two clubs: k+"F" (full) and k+"L" (low)
+      rows.push({k, ck:k+"F", grp, label:`${k}°`, sub:"Full", Y:yardStats(k+"F"), win:sp.hi.carry, wedge:true});
+      rows.push({k, ck:k+"L", grp, label:`${k}°`, sub:"Low", Y:yardStats(k+"L"), win:sp.lo.carry, wedge:true}); return; }
     const Y = yardStats(k);
     if (Y) { rows.push({k, grp, label:nameOf(k), Y, wedge:grp==="Wedges"}); return; }
     const m = clubModel(k);
@@ -984,7 +1009,7 @@ function yardagesHTML(){
   const side = Y => { if (!Y) return "—"; const a = Math.abs(Y.side); return a < 2 ? "on line" : `${r0(a)} ${Y.side > 0 ? "R" : "L"}`; };
   let grp = null;
   const body = rows.map(x=>{ const Y = x.Y, head = x.grp!==grp ? `<div class="ygrp">${esc(grp = x.grp)}</div>` : "";
-    const mh = x.sub ? null : clubMishit(x.k), tr = Y?.trend;
+    const mh = clubMishit(x.ck||x.k), tr = Y?.trend;
     const info = !Y ? "" : [x.est ? `Estimated${x.status?` (${x.status})`:""}: not hit yet` : `${Y.n} shot${Y.n>1?"s":""} · ${Y.sessions} session${Y.sessions>1?"s":""}`,
       Y.sideSd!=null ? `Side spread: ±${r0(Y.sideSd)} yd (68% of shots)` : null,
       Y.apex!=null ? `Peak height: ${r0(Y.apex)} yd` : null, Y.descent!=null ? `Landing angle: ${r0(Y.descent)}°` : null, Y.spin!=null ? `Spin: ${(Math.round(Y.spin/50)*50).toLocaleString()} rpm` : null,
@@ -1593,8 +1618,8 @@ function wirePicker(root){
 function overviewHTML(){
   const balls = A => A.keys.reduce((n,k)=>n+A.clubs[k].n,0);
   const total = ALL.reduce((n,A)=>n+balls(A),0);
-  const hit = new Set(ALL.flatMap(A=>A.keys.filter(k=>CLUB[k])));
-  const fullSw = new Set(ALL.flatMap(A=>A.keys.filter(k=>CLUB[k] && !A.clubs[k].partial)));
+  const hit = new Set(ALL.flatMap(A=>A.keys.filter(k=>CLUB[k]).map(baseKey)));
+  const fullSw = new Set(ALL.flatMap(A=>A.keys.filter(k=>CLUB[k] && !A.clubs[k].partial).map(baseKey)));
   const partialOnly = [...hit].filter(k=>!fullSw.has(k)).sort((a,b)=>loftOf(a)-loftOf(b));
   const bagN = MAIN.filter(c=>c.key!=="Putter").length;
   const nCur = ALL.filter(A=>A.meta.curated).length;
