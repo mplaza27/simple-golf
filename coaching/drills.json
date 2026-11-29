@@ -327,11 +327,12 @@
           "m": 5
         },
         {
-          "t": "Wedge windows: 60 and 56, low and full, new shot every ball",
+          "t": "Wedge windows: 60, 56 and 51, low and full, new shot every ball",
           "m": 10,
           "clubs": [
             "60",
-            "56"
+            "56",
+            "51"
           ]
         },
         {
@@ -389,11 +390,12 @@
           "m": 45
         },
         {
-          "t": "Wedge windows: 60 and 56, low and full, new shot every ball",
+          "t": "Wedge windows: 60, 56 and 51, low and full, new shot every ball",
           "m": 10,
           "clubs": [
             "60",
-            "56"
+            "56",
+            "51"
           ]
         }
       ],
@@ -423,11 +425,12 @@
           "m": 5
         },
         {
-          "t": "Wedge windows: 60 and 56, low and full, new shot every ball",
+          "t": "Wedge windows: 60, 56 and 51, low and full, new shot every ball",
           "m": 10,
           "clubs": [
             "60",
-            "56"
+            "56",
+            "51"
           ]
         },
         {
@@ -488,11 +491,12 @@
           "m": 45
         },
         {
-          "t": "Wedge windows: 60 and 56, low and full, new shot every ball",
+          "t": "Wedge windows: 60, 56 and 51, low and full, new shot every ball",
           "m": 10,
           "clubs": [
             "60",
-            "56"
+            "56",
+            "51"
           ]
         }
       ],
@@ -879,11 +883,12 @@
             "m": 5
           },
           {
-            "t": "Wedge windows: 60 and 56, low and full",
+            "t": "Wedge windows: 60, 56 and 51, low and full",
             "m": 10,
             "clubs": [
               "60",
-              "56"
+              "56",
+              "51"
             ]
           },
           {
