@@ -799,22 +799,24 @@ function mainChart(A){
   const scatter = fn => fk.map(k=>({label:nameOf(k),data:clubs[k].shots.filter(r=>r.path!=null).map(r=>({x:r.path,y:fn(r),r})),backgroundColor:c=>c.raw?.r?.mishit?"rgba(0,0,0,0)":pc(k),borderColor:pc(k),borderWidth:c=>c.raw?.r?.mishit?2:0,pointRadius:on(k)?5:3.5,pointHoverRadius:7}));
   const v = state.view;
   if (v==="distance"){
-    const m = MET[state.metric], labels = keys.map(k=>nameOf(k)+(clubs[k].partial?"*":""));
-    const bench = src => keys.map(k=>clubs[k].partial?null:(BENCH[src][k]?.[m.k]??null));
-    const tick = (label,src,color) => ({type:"scatter",label,data:keys.map((k,i)=>({x:labels[i],y:bench(src)[i]})).filter(d=>d.y!=null),pointStyle:"line",pointRadius:ctx=>Math.max(9,(ctx.chart.chartArea?.width||600)/keys.length*.28),borderColor:color,backgroundColor:color,borderWidth:2.5,order:1});
-    const ds = [{label:"You",data:keys.map(k=>clubs[k][m.k]==null?null:+clubs[k][m.k].toFixed(m.dp)),backgroundColor:keys.map(k=>pc(k,.75)),borderRadius:6,barPercentage:.62,order:3}];
+    // Longest carry first, so low/full wedges read as a clean ladder.
+    const dk = [...keys].sort((a,b)=>(clubs[b].carry??-1)-(clubs[a].carry??-1));
+    const m = MET[state.metric], labels = dk.map(k=>nameOf(k)+(clubs[k].partial?"*":""));
+    const bench = src => dk.map(k=>clubs[k].partial?null:(BENCH[src][k]?.[m.k]??null));
+    const tick = (label,src,color) => ({type:"scatter",label,data:dk.map((k,i)=>({x:labels[i],y:bench(src)[i]})).filter(d=>d.y!=null),pointStyle:"line",pointRadius:ctx=>Math.max(9,(ctx.chart.chartArea?.width||600)/dk.length*.28),borderColor:color,backgroundColor:color,borderWidth:2.5,order:1});
+    const ds = [{label:"You",data:dk.map(k=>clubs[k][m.k]==null?null:+clubs[k][m.k].toFixed(m.dp)),backgroundColor:dk.map(k=>pc(k,.75)),borderRadius:6,barPercentage:.62,order:3}];
     if (bench("hcp25").some(x=>x!=null)) ds.push(tick("25 handicap","hcp25","#e8a676"));
     if (bench("lpga").some(x=>x!=null)) ds.push(tick("LPGA","lpga","#b9a3e3"));
     if (bench("pga").some(x=>x!=null)) ds.push(tick("PGA","pga","#84bcd9"));
     // Shots sit on a hidden linear axis aligned with the bars, spread slightly side to side so no two dots overlap exactly.
-    ds.push({type:"scatter",label:"Shots",order:0,xAxisID:"xs",data:keys.flatMap((k,i)=>{ const sh=clubs[k].shots.filter(r=>r[m.shot]!=null);
+    ds.push({type:"scatter",label:"Shots",order:0,xAxisID:"xs",data:dk.flatMap((k,i)=>{ const sh=clubs[k].shots.filter(r=>r[m.shot]!=null);
       return sh.map((r,j)=>({x:i+(j-(sh.length-1)/2)*Math.min(0.07, 0.6/Math.max(1,sh.length-1)),y:r[m.shot],r})); }),backgroundColor:c=>c.raw?.r?.mishit?"rgba(0,0,0,0)":c.raw?.r&&on(c.raw.r.key)?"rgba(241,234,208,.9)":"rgba(241,234,208,.15)",borderColor:c=>c.raw?.r&&on(c.raw.r.key)?"rgba(241,234,208,.9)":"rgba(241,234,208,.15)",borderWidth:c=>c.raw?.r?.mishit?1.5:0,pointRadius:3,pointHoverRadius:6});
-    const pct = src => { const ks=keys.filter(k=>!clubs[k].partial&&BENCH[src][k]?.[m.k]!=null&&clubs[k][m.k]!=null); return ks.length?Math.round(mean(ks.map(k=>clubs[k][m.k]/BENCH[src][k][m.k]))*100):null; };
+    const pct = src => { const ks=dk.filter(k=>!clubs[k].partial&&BENCH[src][k]?.[m.k]!=null&&clubs[k][m.k]!=null); return ks.length?Math.round(mean(ks.map(k=>clubs[k][m.k]/BENCH[src][k][m.k]))*100):null; };
     const pP=pct("pga"), pL=pct("lpga");
-    const star = keys.some(k=>clubs[k].partial) ? " * = partial swings (no benchmark)." : "";
+    const star = dk.some(k=>clubs[k].partial) ? " * = partial swings (no benchmark)." : "";
     note((m.zero ? `Tour players average about 0. Your full-swing average: ${fm(m,mean(full.map(r=>r[m.shot])))}.` : pP!=null ? `Your ${m.label.toLowerCase()} is ${pP}% of the PGA average${pL!=null?` and ${pL}% of the LPGA average`:""}. Bars = your average, ticks = benchmarks, dots = each shot (tap one).` : "Bars = your average, dots = each shot (tap one).") + star);
     const zero = {id:"zero",afterDatasetsDraw(ch){if(!m.zero)return;const {ctx,chartArea:a,scales:{y}}=ch;ctx.save();ctx.strokeStyle="rgba(159,208,124,.6)";ctx.setLineDash([4,4]);ctx.beginPath();ctx.moveTo(a.left,y.getPixelForValue(0));ctx.lineTo(a.right,y.getPixelForValue(0));ctx.stroke();ctx.restore();}};
-    draw("cMain",{type:"bar",data:{labels,datasets:ds},plugins:[zero],options:{...base,scales:{x:{grid:{display:false}},xs:{type:"linear",display:false,offset:false,bounds:"data",min:-0.5,max:keys.length-0.5},y:{grid,beginAtZero:!m.zero&&!["smash","launch","descent"].includes(m.k),title:{display:true,text:m.label+(m.unit?` (${m.unit})`:"")}}},
+    draw("cMain",{type:"bar",data:{labels,datasets:ds},plugins:[zero],options:{...base,scales:{x:{grid:{display:false}},xs:{type:"linear",display:false,offset:false,bounds:"data",min:-0.5,max:dk.length-0.5},y:{grid,beginAtZero:!m.zero&&!["smash","launch","descent"].includes(m.k),title:{display:true,text:m.label+(m.unit?` (${m.unit})`:"")}}},
       plugins:{legend:{position:"bottom"},tooltip:{callbacks:{title:tipTitle,label:c=>c.raw?.r?shotTip(c.raw.r):c.dataset.type==="scatter"?`${c.dataset.label}: ${fm(m,c.raw.y)}`:`You: ${fm(m,c.raw)}`}}}}});
   } else if (v==="dispersion"){
     note("Each dot is a shot, seen from above: distance down the range, left/right of the target line. Each outline wraps a club's shots and follows the shape of its pattern. Tap a dot to open it.");
