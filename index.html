@@ -840,15 +840,20 @@ function mainChart(A){
     const xs = fk.flatMap(k=>clubs[k].shots.map(r=>r.path)), lo=Math.min(-16,Math.floor(Math.min(...xs))-2);
     draw("cMain",{type:"scatter",plugins:[pathBand],data:{datasets:scatter(r=>r.smash)},options:{...base,scales:{x:{min:lo,max:4,grid,title:{display:true,text:"Club path (°)  ← out-to-in"}},y:{grid,title:{display:true,text:"Smash factor"}}},plugins:{legend:{position:"bottom"},tooltip:{callbacks:{title:tipTitle,label:c=>shotTip(c.raw.r)}}}}});
   } else {
-    note("Carry by loft. Each step down in loft should add 10–12 yd; a flat stretch means two clubs overlap. Hollow points (*) are partial swings. Tap a club to focus it.");
-    const lk = keys.filter(k=>CLUB[k]?.loft!=null);
+    note("Carry by loft for full swings. Each step down in loft should add 10–12 yd; a flat stretch means two clubs overlap. Low and mid wedge shots are the unconnected points under their wedge. Hollow points (*) are partial swings. Tap a club to focus it.");
+    const ctl = k => /^\d+[LM]$/.test(k);   // low / mid wedge shots: control shots, not part of the gapping line
+    const lk = keys.filter(k=>CLUB[k]?.loft!=null && !ctl(k)), ck = keys.filter(k=>CLUB[k]?.loft!=null && ctl(k));
     draw("cMain",{type:"line",data:{datasets:[
       {label:"Carry",data:lk.map(k=>({x:loftOf(k),y:+f(clubs[k].carry),k})),borderColor:"#9fd07c",backgroundColor:lk.map(k=>clubs[k].partial?"#16231b":pc(k)),pointBorderColor:lk.map(k=>pc(k)),pointBorderWidth:2,pointRadius:7,pointHoverRadius:9,borderWidth:2,tension:.25},
-      {label:"Total",data:lk.map(k=>({x:loftOf(k),y:+f(clubs[k].total),k})),borderColor:"rgba(233,229,211,.3)",borderDash:[4,4],pointRadius:0,borderWidth:1.5,tension:.25}]},
-      plugins:[{id:"names",afterDatasetsDraw(ch){const {ctx}=ch, meta=ch.getDatasetMeta(0); ctx.save(); ctx.font="12px Space Mono, monospace"; ctx.textAlign="center";
-        meta.data.forEach((pt,i)=>{ const k=lk[i]; ctx.fillStyle=alpha(colorOf(k),on(k)?1:.35); ctx.fillText(nameOf(k)+(clubs[k].partial?"*":""), pt.x, pt.y-14); }); ctx.restore();}}],
-      options:{maintainAspectRatio:false,parsing:false,interaction:{mode:"nearest",intersect:true},onClick:(e,els)=>{const el=els.find(x=>x.datasetIndex===0); if(el){state.club=lk[el.index];render();}},
-        scales:{x:{type:"linear",grid,title:{display:true,text:"Loft (°)"},ticks:{callback:v=>v+"°"}},y:{grid,title:{display:true,text:"Yards"}}},
+      {label:"Total",data:lk.map(k=>({x:loftOf(k),y:+f(clubs[k].total),k})),borderColor:"rgba(233,229,211,.3)",borderDash:[4,4],pointRadius:0,borderWidth:1.5,tension:.25},
+      ...(ck.length?[{label:"Low / mid wedge",type:"scatter",data:ck.map(k=>({x:loftOf(baseKey(k)),y:+f(clubs[k].carry),k})),backgroundColor:ck.map(k=>clubs[k].partial?"#16231b":pc(k)),borderColor:ck.map(k=>pc(k)),borderWidth:2,pointStyle:"rectRot",pointRadius:7,pointHoverRadius:9}]:[])]},
+      plugins:[{id:"names",afterDatasetsDraw(ch){const {ctx}=ch; ctx.save(); ctx.font="12px Space Mono, monospace"; ctx.textAlign="center";
+        const lab = (meta, list, dx, dy, txt) => meta.data.forEach((pt,i)=>{ const k=list[i]; ctx.fillStyle=alpha(colorOf(k),on(k)?1:.35); ctx.fillText(txt(k)+(clubs[k].partial?"*":""), pt.x+dx, pt.y+dy); });
+        lab(ch.getDatasetMeta(0), lk, 0, -14, nameOf);
+        if (ck.length){ ctx.textAlign="left"; lab(ch.getDatasetMeta(2), ck, 11, 4, k=>/L$/.test(k)?"low":"mid"); }  // beside the diamond, under its wedge
+        ctx.restore();}}],
+      options:{maintainAspectRatio:false,parsing:false,interaction:{mode:"nearest",intersect:true},onClick:(e,els)=>{const el=els.find(x=>x.datasetIndex===0||x.datasetIndex===2); if(el){state.club=(el.datasetIndex?ck:lk)[el.index];render();}},
+        scales:{x:{type:"linear",grid,title:{display:true,text:"Loft (°)"},ticks:{callback:v=>v+"°"},min:5*Math.floor((Math.min(...lk.map(loftOf))-1.5)/5),max:5*Math.ceil((Math.max(...[...lk,...ck].map(k=>loftOf(baseKey(k))))+3)/5)},y:{grid,title:{display:true,text:"Yards"}}},
         plugins:{legend:{position:"bottom"},tooltip:{callbacks:{title:tipTitle,label:c=>`${nameOf(c.raw.k)}${/^\d+$/.test(c.raw.k)?"":` (${c.raw.x}°)`}: ${c.dataset.label.toLowerCase()} ${c.raw.y} yd`}}}}});
   }
 }
