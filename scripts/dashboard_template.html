@@ -1128,7 +1128,7 @@ function wedgeHTML(W){
   if (!W.length) return "";
   return `<div class="tablewrap"><table><thead><tr><th>Club</th><th class="tl">Shot</th><th>Carry</th><th class="tl">How</th></tr></thead><tbody>
     ${W.map(w=>`<tr><td><span class="cn">${COLORS[w.club]?sw(w.club):""}${esc(wname(w.club))}</span></td><td class="tl">${esc(w.type)}</td><td>${w.carry?`${w.carry[0]}–${w.carry[1]}`:"—"}</td><td class="tl muted">${esc(w.how||"")}</td></tr>`).join("")}
-    </tbody></table></div><p class="muted small" style="margin:10px 0 0">60° and 56° are your planned windows; 51° was measured in Session 3 (about ±1 SD around your average). Yardages shows what each shot actually carries.</p>`;
+    </tbody></table></div><p class="muted small" style="margin:10px 0 0">60° low and both 56° shots are your planned windows; the 60° full and the 51° were set from Session 3 (about ±1 SD around your average). Yardages shows what each shot actually carries.</p>`;
 }
 
 /* Simple Combine: fixed targets in a fixed order, 0–100 per shot from the carry and side you read off the sim.
