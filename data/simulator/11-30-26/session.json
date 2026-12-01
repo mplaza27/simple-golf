@@ -1,0 +1,61 @@
+{
+  "curated": false,
+  "curatedNote": "Every shot exported. Six clear contact misses are excluded via \"exclude\" (thin 60\u00b0 and 51\u00b0 shots launched 17\u201326\u00b0, and three 7-irons with almost no spin or a whiff); the files are kept.",
+  "caveats": {
+    "8i": "Only 3 shots.",
+    "7i": "Session cut short; hard swings (85+ mph) opened the face 15\u201318\u00b0."
+  },
+  "planDone": [
+    0,
+    1
+  ],
+  "planNote": "Cut short: warm-up and wedge windows done; no towel drill, no iron rotation, no combine.",
+  "nextSession": "Wednesday: 5W vs 3H (if the 5W has arrived) plus wedge windows. Do the towel drill on the first 10 irons of the next iron day.",
+  "exclude": [
+    "60_12",
+    "60_19",
+    "51_22",
+    "7i_7",
+    "7i_9",
+    "7i_10"
+  ],
+  "shotType": {
+    "60_10": "L",
+    "60_12": "L",
+    "60_14": "L",
+    "60_16": "L",
+    "60_18": "L",
+    "60_20": "L",
+    "60_11": "F",
+    "60_13": "F",
+    "60_15": "F",
+    "60_17": "F",
+    "60_19": "F",
+    "60_21": "F",
+    "56_11": "L",
+    "56_13": "L",
+    "56_15": "L",
+    "56_17": "L",
+    "56_19": "L",
+    "56_21": "L",
+    "51_11": "L",
+    "51_13": "L",
+    "51_15": "L",
+    "51_17": "L",
+    "51_19": "L",
+    "51_21": "L",
+    "56_12": "F",
+    "56_14": "F",
+    "56_16": "F",
+    "56_18": "F",
+    "56_20": "F",
+    "56_22": "F",
+    "51_12": "F",
+    "51_14": "F",
+    "51_16": "F",
+    "51_18": "F",
+    "51_20": "F",
+    "51_22": "F"
+  },
+  "shotTypeNote": "Wedge windows (36 shots) were hit in labelled blocks, alternating every ball: 60 low, 56 low, 51 low, 60 full, 56 full, 51 full. Those shots use the block label; the warm-up wedges are sorted by carry."
+}

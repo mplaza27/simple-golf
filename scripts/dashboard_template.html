@@ -491,7 +491,8 @@ function splitClubs(clubs, meta={}){
     if (SPLIT[k]==null) { (out[k] ||= []).push(...sh); continue; }
     // "inBetweenWedges": wedges hit with in-between swings (neither low nor full) become k+"M" (mid).
     if ((meta.inBetweenWedges||[]).includes(k)) { (out[k+"M"] ||= []).push(...sh); continue; }
-    sh.forEach(r => (out[k + (r.carry!=null && r.carry < SPLIT[k] ? "L" : "F")] ||= []).push(r));
+    // session.json "shotType": {"60_12":"L"} labels shots hit in known low/full blocks; the rest split by carry.
+    sh.forEach(r => (out[k + (meta.shotType?.[`${k}_${r.n}`] || (r.carry!=null && r.carry < SPLIT[k] ? "L" : "F"))] ||= []).push(r));
   }
   return out;
 }
@@ -907,7 +908,8 @@ const exclCount = (A, k) => (A.meta.exclude||[]).filter(x=>!k || x.startsWith(k+
 function metricSeries(m){
   return ALL.map((A,i)=>{
     if (m.stat==="mishit"){ if (A.meta.curated || A.meta.casual) return null;
-      const ks = A.keys.filter(k=>!A.clubs[k].partial), n = ks.reduce((a,k)=>a+A.clubs[k].n,0) + exclCount(A), bad = ks.reduce((a,k)=>a+A.clubs[k].mishits,0) + exclCount(A);
+      const ks = A.keys.filter(k=>!A.clubs[k].partial && !A.clubs[k].casual), ex = [...new Set(ks.map(baseKey))].reduce((a,k)=>a+exclCount(A,k),0);  // only excluded shots of the clubs counted here
+      const n = ks.reduce((a,k)=>a+A.clubs[k].n,0) + ex, bad = ks.reduce((a,k)=>a+A.clubs[k].mishits,0) + ex;
       return n >= 10 ? {i, v:100*bad/n} : null; }
     const c = A.clubs[m.club]; if (!c || c.partial || c.casual) return null;
     if (m.stat==="sideSd"){ if (A.meta.curated || c.good.length < 5) return null; return {i, v:c.sideSd}; }
@@ -1228,9 +1230,10 @@ const nextMeasure = () => { const M = DATA.drills?.measure; if (!M) return null;
 // Manual ticks win: unchecking an auto-ticked box sticks.
 function autoDone(wk){
   const [y,m,d] = wk.split("-").map(Number), mon = new Date(y,m-1,d), week = planWeek(wk), out = {}, hit = new Set(), spare = [];
-  (DATA.simDays||[]).forEach(s=>{ const [a,b,c] = s.split("-").map(Number), x = new Date(a,b-1,c), i = Math.round((x-mon)/864e5);
+  (DATA.simDays||[]).forEach(e=>{ const s = typeof e==="string" ? e : e.d, only = typeof e==="string" ? null : e.items;  // items: which sim items were done
+    const [a,b,c] = s.split("-").map(Number), x = new Date(a,b-1,c), i = Math.round((x-mon)/864e5);
     if (i<0 || i>6) return; const w = week[i];
-    if ((w.sim||[]).length){ hit.add(i); w.sim.forEach((_,j)=>out[`${w.day}:s${j}`]=true); } else spare.push(i); });
+    if ((w.sim||[]).length){ hit.add(i); w.sim.forEach((_,j)=>{ if (!only || only.includes(j)) out[`${w.day}:s${j}`]=true; }); } else spare.push(i); });
   spare.forEach(()=>{ const i = week.findIndex((w,j)=>(w.sim||[]).length && !w.simOptional && !hit.has(j)); if (i<0) return;
     hit.add(i); week[i].sim.forEach((_,j)=>out[`${week[i].day}:s${j}`]=true); });
   return out;

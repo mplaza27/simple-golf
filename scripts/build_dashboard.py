@@ -131,6 +131,13 @@ def public_rounds():
     return out
 
 
+def sim_day(folder):
+    d = folder_date(folder).strftime("%Y-%m-%d")
+    meta = folder / "session.json"
+    done = json.loads(meta.read_text()).get("planDone") if meta.exists() else None
+    return {"d": d, "items": done} if done is not None else d
+
+
 def build():
     folders = sorted((p for p in DATA_DIR.iterdir() if p.is_dir() and folder_date(p)), key=folder_date) if DATA_DIR.exists() else []
     sessions = [s for s in (load_session(f) for f in folders) if s["clubs"]]  # folders are sorted by date
@@ -147,7 +154,8 @@ def build():
         "sessions": sessions,
         # Days with a sim session (from folder names), so the Practice tab can tick them off automatically.
         # Published on purpose (the user chose this); sessions themselves still show month only.
-        "simDays": [folder_date(f).strftime("%Y-%m-%d") for f in folders if (f / "session.json").exists() or any(p.is_dir() for p in f.iterdir())],
+        # A day is a date string, or {"d": date, "items": [...]} when session.json "planDone" lists which sim items were done.
+        "simDays": [sim_day(f) for f in folders if (f / "session.json").exists() or any(p.is_dir() for p in f.iterdir())],
         "bag": bag,
         "courses": courses,
         "rounds": public_rounds(),
