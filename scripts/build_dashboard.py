@@ -49,16 +49,34 @@ def folder_date(p):
 
 
 def md_to_html(text):
-    """Tiny Markdown subset: #/##/### headings, - bullets, **bold**, `code`, paragraphs."""
-    out, in_list = [], False
+    """Tiny Markdown subset: #/##/### headings, - bullets, | tables |, **bold**, `code`, paragraphs."""
+    out, in_list, table = [], False, []
 
     def inline(s):
         s = html.escape(s)
         s = re.sub(r"\*\*(.+?)\*\*", r"<strong>\1</strong>", s)
         return re.sub(r"`(.+?)`", r"<code>\1</code>", s)
 
+    def flush_table():
+        if not table:
+            return
+        cells = lambda row: [c.strip() for c in row.strip().strip("|").split("|")]
+        rows = [r for r in table if not re.fullmatch(r"\|?[\s:|-]+\|?", r)]  # drop the |---| divider
+        head, body = cells(rows[0]), rows[1:]
+        out.append('<div class="tablewrap"><table><thead><tr>' + "".join(f'<th class="tl">{inline(c)}</th>' for c in head) + "</tr></thead><tbody>"
+                   + "".join("<tr>" + "".join(f'<td class="tl">{inline(c)}</td>' for c in cells(r)) + "</tr>" for r in body) + "</tbody></table></div>")
+        table.clear()
+
     for line in text.splitlines():
         line = line.rstrip()
+        if line.lstrip().startswith("|"):
+            if in_list:
+                out.append("</ul>")
+                in_list = False
+            table.append(line)
+            continue
+        if table and line:  # a blank line inside a table is fine; anything else ends it
+            flush_table()
         m = re.match(r"^(#{1,3})\s+(.*)", line)
         bullet = re.match(r"^\s*[-*]\s+(.*)", line)
         if in_list and not bullet:
@@ -74,6 +92,7 @@ def md_to_html(text):
             out.append(f"<li>{inline(bullet.group(1))}</li>")
         elif line:
             out.append(f"<p>{inline(line)}</p>")
+    flush_table()
     if in_list:
         out.append("</ul>")
     return "\n".join(out)
