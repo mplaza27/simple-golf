@@ -973,6 +973,51 @@
             "m": 10
           }
         ]
+      },
+      "Fri": {
+        "title": "Pair test + course",
+        "where": "Simulator",
+        "note": "One-off: settles the three overlaps from Thursday's gapping (6i/7i, 9i/PW, 56°/51° full) on solid strikes only, then 9 holes. Vice Pro, driver on draw. Tape the blister before wedges.",
+        "sim": [
+          {
+            "t": "Warm up: 10 easy swings, not counted",
+            "m": 5
+          },
+          {
+            "t": "Pair test, 7i ↔ 6i: alternate every ball until each has 3 solid shots (max 8 balls per club). Say \"solid\" or \"miss\" out loud after each one and tell me the misses",
+            "m": 8,
+            "clubs": [
+              "7i",
+              "6i"
+            ]
+          },
+          {
+            "t": "Pair test, 9i ↔ PW: same rule, 3 solid each, max 8 per club",
+            "m": 8,
+            "clubs": [
+              "9i",
+              "PW"
+            ]
+          },
+          {
+            "t": "Pair test, 56° full ↔ 51° full: same rule, 3 solid each, max 8 per club",
+            "m": 8,
+            "clubs": [
+              "56",
+              "51"
+            ]
+          },
+          {
+            "t": "9 holes on GSPro (log in first so the round saves), full routine, every shot counts. Play each approach to today's yardages",
+            "m": 45
+          }
+        ],
+        "home": [
+          {
+            "t": "Before you go: mobility",
+            "m": 10
+          }
+        ]
       }
     }
   },
