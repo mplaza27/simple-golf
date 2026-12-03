@@ -2,7 +2,8 @@
   "_comment": "key = club folder name used in each MM-DD-YY session folder. equiv = main-bag club whose yardage the par-3 bag club uses.",
   "player": {
     "handicap": 25,
-    "note": "Used to weight grades: a C means you're playing to this handicap."
+    "note": "Used to weight grades: a C means you're playing to this handicap.",
+    "ball": "Vice Pro (sim and course, from Dec 2026). Backups on the course: Velocity, then Vice Tour, then Vice Drive."
   },
   "sets": [
     {
