@@ -124,6 +124,22 @@ def load_session(folder):
             shots.append(shot)
         if shots:
             clubs[club_dir.name] = sorted(shots, key=lambda s: s["n"])
+    # session.json "relabel": {"3W_11": "Dr", ...} moves shots logged under the wrong club. They keep their
+    # files and are numbered after the target club's own shots (Dr #14, #15, ...), remembering the original label.
+    relabel = json.loads(meta_path.read_text()).get("relabel", {}) if meta_path.exists() else {}
+    moved = {}
+    for src, dst in relabel.items():
+        club, n = src.rsplit("_", 1)
+        shot = next((s for s in clubs.get(club, []) if s["n"] == int(n)), None)
+        if shot:
+            clubs[club].remove(shot)
+            moved.setdefault(dst, []).append(dict(shot, was=src))
+    for dst, shots in moved.items():
+        top = max([s["n"] for s in clubs.get(dst, [])] + [len(list((folder / dst).glob(f"{dst}_*")))], default=0)
+        for i, s in enumerate(sorted(shots, key=lambda s: s["n"]), 1):
+            s["n"] = top + i
+        clubs[dst] = clubs.get(dst, []) + sorted(shots, key=lambda s: s["n"])
+    clubs = {k: v for k, v in clubs.items() if v}
     review = folder / "review.md"
     meta_file = folder / "session.json"
     return {

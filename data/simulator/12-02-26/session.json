@@ -1,0 +1,42 @@
+{
+  "curated": false,
+  "curatedNote": "Every shot exported. Clear contact misses are excluded via \"exclude\" (tops and whiffs: launch under 8° on woods, or almost no spin on irons); the files are kept.",
+  "relabel": {
+    "3W_11": "Dr",
+    "3W_12": "Dr",
+    "3W_13": "Dr",
+    "3W_14": "Dr",
+    "3W_15": "Dr",
+    "3W_16": "Dr",
+    "3W_17": "Dr",
+    "3W_18": "Dr",
+    "3W_19": "Dr",
+    "3W_20": "Dr"
+  },
+  "relabelNote": "3W #11–#20 were teed-up driver swings logged under 3W (the tee shows behind the ball in the top-view frames; 3W #1–#10 are off the mat). They show as Dr #14–#22 (3W #18 was a top and is excluded).",
+  "exclude": [
+    "3W_18",
+    "5W_9",
+    "5W_10",
+    "7W_2",
+    "3H_7",
+    "6i_3",
+    "6i_5",
+    "8i_1",
+    "8i_7",
+    "9i_1",
+    "9i_3",
+    "9i_4"
+  ],
+  "planDone": [
+    0,
+    1,
+    2
+  ],
+  "planNote": "Warm-up, wedge windows (18 shots) and the driver block (23 swings) done; 5W vs 3H head-to-head (16 each) in place of the long rotation; no combine.",
+  "caveats": {
+    "Dr": "#14–#22 are teed driver swings that Uneekor logged as 3W (the tee shows in the camera frames).",
+    "3W": "Off the mat only; the teed swings logged as 3W are counted as driver."
+  },
+  "nextSession": "Thursday is light: optional 9 holes plus wedge windows. Next driver day: the grip check on every ball, and watch the strike (smash 1.27 today)."
+}
