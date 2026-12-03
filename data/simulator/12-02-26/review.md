@@ -14,7 +14,7 @@
 | Driver | 190 | **199** | 131 → 139 |
 
 - **Smash went from about 1.1–1.2 to 1.3–1.4 at the same club speed.** That's contact, not swing speed. The face also reads 3–6° *closed* to the target now; in earlier sessions it read open.
-- **Driver direction:** about 16 yd right on average, down from 57 yd right in session 2. The grip check looks like it's working.
+- **Driver direction:** about 16 yd right on average, down from 57 yd right in session 2.
 - **Ball change:** you started on Bridgestone balls, they broke, and you finished on different balls. A different ball can shift ball speed and spin a little, but not 15–20 mph, so most of the jump looks like contact. Longer irons felt better too.
 - **No drills today,** so the better driver direction came without the grip check.
 
