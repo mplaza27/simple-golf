@@ -920,6 +920,57 @@
             ]
           }
         ]
+      },
+      "Thu": {
+        "title": "Gapping check",
+        "where": "Simulator",
+        "note": "One-off: measures every full-swing carry from 60° to 5W with one ball type, to settle the 51°/AW/PW/9i overlap and where the 5W and 7W sit. About 75 swings.",
+        "sim": [
+          {
+            "t": "Fresh sleeve, one ball type all session. Warm up: 8–10 easy swings, not counted",
+            "m": 5
+          },
+          {
+            "t": "Pass 1, short to long: 3 full swings each, 60 → 56 → 51 → AW → PW → 9i → 8i → 7i → 6i → 7W → 5W. Change the club in Uneekor before each block; toe address on every iron; 20–30 s between swings",
+            "m": 20,
+            "clubs": [
+              "60",
+              "56",
+              "51",
+              "AW",
+              "PW",
+              "9i",
+              "8i",
+              "7i",
+              "6i",
+              "7W",
+              "5W"
+            ]
+          },
+          {
+            "t": "Pass 2, long to short: 3 more each, 5W → 7W → 6i → … → 60. Same routine; stop early if your back tightens",
+            "m": 20,
+            "clubs": [
+              "5W",
+              "7W",
+              "6i",
+              "7i",
+              "8i",
+              "9i",
+              "PW",
+              "AW",
+              "51",
+              "56",
+              "60"
+            ]
+          }
+        ],
+        "home": [
+          {
+            "t": "Mobility",
+            "m": 10
+          }
+        ]
       }
     }
   },
