@@ -924,14 +924,14 @@
       "Thu": {
         "title": "Gapping check",
         "where": "Simulator",
-        "note": "One-off: measures every full-swing carry from 60° to driver with one ball (Vice Pro), to settle the 51°/AW/PW/9i overlap and where the 5W, 7W and driver sit. About 80 swings, plus an optional draw-weight driver block.",
+        "note": "One-off: measures every full-swing carry from 60° to driver with one ball (Vice Pro), to settle the 51°/AW/PW/9i overlap and where the 5W, 7W and driver sit. About 80 swings. Driver weight on draw.",
         "sim": [
           {
             "t": "Fresh sleeve, one ball type all session. Warm up: 8–10 easy swings, not counted",
             "m": 5
           },
           {
-            "t": "Pass 1, short to long: 3 full swings each, 60 → 56 → 51 → AW → PW → 9i → 8i → 7i → 6i → 7W → 5W → Dr (driver weight neutral). Change the club in Uneekor before each block; toe address on every iron; 20–30 s between swings",
+            "t": "Pass 1, short to long: 3 full swings each, 60 → 56 → 51 → AW → PW → 9i → 8i → 7i → 6i → 7W → 5W → Dr (driver weight on draw). Change the club in Uneekor before each block; toe address on every iron; 20–30 s between swings",
             "m": 20,
             "clubs": [
               "60",
@@ -964,13 +964,6 @@
               "51",
               "56",
               "60"
-            ]
-          },
-          {
-            "t": "Optional: driver weight to draw, 6 swings (log as Driver; these are the last six driver shots). Compares draw vs today's neutral",
-            "m": 5,
-            "clubs": [
-              "Dr"
             ]
           }
         ],
