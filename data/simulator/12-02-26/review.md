@@ -13,9 +13,11 @@
 | 3W | 190 | **215** | 127 → 138 |
 | Driver | 190 | **199** | 131 → 139 |
 
+- **Why: a new address.** Woods, hybrids and driver set up a whole club closer to you, as before. **New today:** 6i and 7i set up a bit closer, with the toe lined up on the ball. Your release brings the club back to the centre of the face.
+- **The irons show it:** 6i smash 1.10 → **1.36** and 7i 1.12–1.27 → **1.37**, both with toe address. The 9-iron, set up normally, stayed at 1.15 and 113 yd, the same as before. That rules out the ball as the reason.
 - **Smash went from about 1.1–1.2 to 1.3–1.4 at the same club speed.** That's contact, not swing speed. The face also reads 3–6° *closed* to the target now; in earlier sessions it read open.
 - **Driver direction:** about 16 yd right on average, down from 57 yd right in session 2.
-- **Ball change:** you started on Bridgestone balls, they broke, and you finished on different balls. A different ball can shift ball speed and spin a little, but not 15–20 mph, so most of the jump looks like contact. Longer irons felt better too.
+- **Ball change:** you started on Bridgestone balls, they broke, and you finished on different balls. A different ball can shift ball speed and spin a little, but not 15–20 mph, and the 9-iron didn't move, so the jump is the toe address. Longer irons felt better too.
 - **No drills today,** so the better driver direction came without the grip check.
 
 ## 5W vs 3H
