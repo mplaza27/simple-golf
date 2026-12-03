@@ -924,7 +924,7 @@
       "Thu": {
         "title": "Gapping check",
         "where": "Simulator",
-        "note": "One-off: measures every full-swing carry from 60° to 5W with one ball type, to settle the 51°/AW/PW/9i overlap and where the 5W and 7W sit. About 75 swings. Ends with a 5W loft test at −1°.",
+        "note": "One-off: measures every full-swing carry from 60° to 5W with one ball type, to settle the 51°/AW/PW/9i overlap and where the 5W and 7W sit. About 75 swings.",
         "sim": [
           {
             "t": "Fresh sleeve, one ball type all session. Warm up: 8–10 easy swings, not counted",
@@ -962,13 +962,6 @@
               "51",
               "56",
               "60"
-            ]
-          },
-          {
-            "t": "5W at −1° (17°): set the hosel to the lower-loft setting with standard lie, check the face doesn't look open at address, then 6 swings. Leave the club set to 5W in Uneekor; these are the last six 5W shots, so I can tell them apart",
-            "m": 5,
-            "clubs": [
-              "5W"
             ]
           }
         ],
