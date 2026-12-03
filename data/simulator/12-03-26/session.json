@@ -1,0 +1,48 @@
+{
+  "curated": false,
+  "curatedNote": "Every shot exported. Clear contact misses are excluded via \"exclude\" (tops, whiffs, and irons with almost no spin); the files are kept.",
+  "ball": "Vice Pro, all session.",
+  "setupNote": "Driver weight on draw. 5W at standard 18°. Uneekor View inside GSPro's range.",
+  "relabel": {
+    "7i_11": "6i",
+    "7i_12": "6i",
+    "7i_13": "6i",
+    "7i_14": "6i",
+    "7i_15": "6i",
+    "7i_16": "6i",
+    "7i_17": "6i",
+    "7i_18": "6i",
+    "7i_19": "6i",
+    "7i_20": "6i",
+    "AW_8": "PW",
+    "AW_9": "PW",
+    "AW_10": "PW",
+    "AW_11": "PW",
+    "AW_12": "PW"
+  },
+  "relabelNote": "Logging slips: 7i #11–#20 were 6-irons (the first 7i block was half 7i, half 6i) and AW #8–#12 were pitching wedges (second AW block, half and half). They show as 6i #9–#18 and PW #7–#11.",
+  "exclude": [
+    "7i_1",
+    "7i_8",
+    "7i_10",
+    "7i_12",
+    "7i_25",
+    "Dr_1",
+    "Dr_9",
+    "8i_2",
+    "9i_4"
+  ],
+  "caveats": {
+    "6i": "#9–#18 were logged as 7i (assumed the second half of that block; tell me if it was the other way round).",
+    "PW": "#7–#11 were logged as AW.",
+    "60": "Last block (#11–#15) hit with a blister.",
+    "56": "Last block (#14–#18) hit with a blister.",
+    "51": "Last block (#16–#20) hit with a blister."
+  },
+  "planDone": [
+    0,
+    1,
+    2
+  ],
+  "nextSession": "Have the 9-iron's loft and lie checked. Next iron day: 9i vs PW alternating, 6 each, to confirm the 9i is short; confirm which half of the first 7i block was the 6i."
+}
