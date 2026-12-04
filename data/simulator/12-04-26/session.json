@@ -1,0 +1,14 @@
+{
+  "curated": false,
+  "curatedNote": "Every shot exported. One clear miss excluded (6i #4: no spin, 11° launch); the files are kept.",
+  "ball": "Vice Pro (assumed, per plan).",
+  "setupNote": "Pair test day: 7i and 6i alternated every ball; 9i and PW alternated; 51° and 56° full in blocks. 8i was the warm-up.",
+  "exclude": ["6i_4"],
+  "caveats": {
+    "8i": "Warm-up swings.",
+    "56": "Three heavy strikes (#2, #3, #6: smash under 0.80, about 57 yd)."
+  },
+  "planDone": [0, 1, 2, 3],
+  "planNote": "Warm-up and all three pair tests done. The GSPro 9 holes aren't in the Uneekor report.",
+  "nextSession": "Gaps look fine on solid strikes. Keep the 6i (no 9-wood needed) and hold off on the 9-iron fitting. Next: carry the 3 solid numbers per club onto the course."
+}
