@@ -201,6 +201,15 @@ def build():
     }
     payload = json.dumps(data, separators=(",", ":")).replace("</", "<\\/")
     OUT.write_text(TEMPLATE.read_text().replace("__DATA__", payload))
+    # Short links: /bag/yardage (and /yardage) open the site on the Bag tab with the Yardages card up.
+    for sub, depth in (("bag/yardage", 2), ("yardage", 1)):
+        d = GOLF_DIR / sub
+        d.mkdir(parents=True, exist_ok=True)
+        to = "../" * depth + "index.html#bag/yardage"
+        (d / "index.html").write_text(
+            f'<!doctype html><meta charset="utf-8"><title>Yardages</title>'
+            f'<meta http-equiv="refresh" content="0; url={to}"><script>location.replace("{to}")</script>'
+            f'<a href="{to}">Yardages</a>\n')
     shots = sum(len(v) for s in sessions for v in s["clubs"].values())
     print(f"index.html: {len(sessions)} session(s), {shots} shots")
 

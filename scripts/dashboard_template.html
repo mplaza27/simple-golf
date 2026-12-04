@@ -1060,8 +1060,10 @@ function yardagesHTML(){
     <p class="muted small" style="margin:12px 0 0">Carries blend your sessions: recent sessions that agree with each other count for 95%, older ones (e.g. before a setup change) for 5%; if the latest session doesn't agree with the ones before it, it still counts for 85%. ± = carry spread (one standard deviation). 68% / 95% = the carry range that share of your shots lands in. Pattern: dots are shots (bright = latest session), inner ring holds 68% of shots, outer ring 95%, dashed line is the target. Finishes = average distance left (L) or right (R) of target. <span class="roll">Green</span> = expected roll after landing for wedges. ▲/▼ = latest session's carry vs earlier ones. Hover or tap <span class="iicon">i</span> for peak height, landing angle, spin, side spread and mishits. Recent sessions are weighted most.</p></div>`;
 }
 const yEl = (() => { const d = document.createElement("div"); d.id = "ymodal"; d.className = "viewer"; d.hidden = true; document.body.appendChild(d); return d; })();
-function openYardages(){ yEl.innerHTML = yardagesHTML(); yEl.hidden = false; document.body.style.overflow = "hidden"; $("yClose").onclick = closeYardages; }
-function closeYardages(){ yEl.hidden = true; document.body.style.overflow = ""; $("tip").hidden = true; }
+// The Yardages card has its own address: #…/bag/yardage (and the /bag/yardage short link), so it can be bookmarked.
+const yHash = on => { const h = location.hash.replace(/\/yardage$/, ""); history.replaceState(null, "", on ? h + "/yardage" : h); };
+function openYardages(){ yEl.innerHTML = yardagesHTML(); yEl.hidden = false; document.body.style.overflow = "hidden"; $("yClose").onclick = closeYardages; yHash(true); }
+function closeYardages(){ yEl.hidden = true; document.body.style.overflow = ""; $("tip").hidden = true; yHash(false); }
 yEl.addEventListener("click", e => { if (e.target === yEl) closeYardages(); });
 document.addEventListener("click", e => { if (e.target.closest?.("#yBtn")) openYardages(); });
 document.addEventListener("keydown", e => { if (!yEl.hidden && e.key === "Escape") closeYardages(); });
@@ -1785,8 +1787,12 @@ function render(){
   history.replaceState(null,"",`#${state.i>=ALL.length?"all":"s"+(state.i+1)}/${state.tab}`);
   if (typeof applyTour==="function" && tourStep>=0) applyTour();
 }
-const [hd,ht] = location.hash.slice(1).split("/"), hn = /^s(\d+)$/.exec(hd||""), hi = hd==="all" && COMBINED ? ALL.length : hn ? +hn[1]-1 : -1;
+// Hash: #s3/bag, #all/session, #bag/yardage (no session part = latest). A trailing /yardage opens the Yardages card.
+const hp = location.hash.slice(1).split("/").filter(Boolean), wantYard = hp[hp.length-1]==="yardage";
+if (wantYard) hp.pop();
+const [hd,ht] = TABS[hp[0]] ? [null, hp[0]] : hp, hn = /^s(\d+)$/.exec(hd||""), hi = hd==="all" && COMBINED ? ALL.length : hn ? +hn[1]-1 : -1;
 if (hi>=0 && hi<VIEWS.length) state.i = hi; if (TABS[ht]) state.tab = ht;
+if (wantYard) state.tab = "bag";
 document.querySelectorAll(".tabs .btn").forEach(b=>b.onclick=()=>{state.tab=b.dataset.tab;render();scrollTo({top:0});});
 const tipEl = $("tip");
 document.addEventListener("mouseover",e=>{const t=e.target.closest("[data-tip]");if(!t){tipEl.hidden=true;return;}tipEl.textContent=t.dataset.tip;tipEl.hidden=false;const r=t.getBoundingClientRect();
@@ -1794,7 +1800,8 @@ document.addEventListener("mouseover",e=>{const t=e.target.closest("[data-tip]")
 addEventListener("scroll",()=>tipEl.hidden=true,{passive:true});
 $("foot").textContent = `Built ${DATA.built} · Benchmarks: TrackMan Tour averages, Shot Scope 25-handicap`;
 if (ALL.length) render(); else $("tab-session").innerHTML = `<section class="card empty">No sessions yet.</section>`;
-if (ALL.length && !store.get("golf-tour-v1", false)) showTour(0);   // first visit only; the Tour button replays it
+if (ALL.length && wantYard) openYardages();
+else if (ALL.length && !store.get("golf-tour-v1", false)) showTour(0);   // first visit only; the Tour button replays it
 </script>
 </body>
 </html>
