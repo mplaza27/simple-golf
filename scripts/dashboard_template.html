@@ -467,7 +467,8 @@ const GLOSS = {
   gain:"Extra carry per iron if your contact reached a realistic smash (1.30, or the LPGA average for shorter irons) at the club speed you already have. Carry is scaled with ball speed from this session.",
 };
 const MAIN = DATA.bag.sets[0].clubs;
-const CLUB = Object.fromEntries(MAIN.map(c=>[c.key,c]));
+// Every keyed club from every set (main bag wins), so spares like the 3H still label their old sessions.
+const CLUB = Object.fromEntries(DATA.bag.sets.flatMap(st=>st.clubs).filter(c=>c.key).reverse().concat(MAIN).map(c=>[c.key,c]));
 const SHORT = {Dr:"Driver","3W":"3W","3H":"3H","7W":"7W","6i":"6i","7i":"7i","8i":"8i","9i":"9i",PW:"PW",AW:"AW","51":"51°","56":"56°","60":"60°",Putter:"Putter"};
 const nameOf = k => SHORT[k] || k;
 const loftOf = k => CLUB[k]?.loft ?? 99;

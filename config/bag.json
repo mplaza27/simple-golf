@@ -44,17 +44,6 @@
           "weight": null
         },
         {
-          "key": "3H",
-          "label": "3 Hybrid",
-          "model": "Callaway Mavrik",
-          "loft": 18,
-          "group": "Top of the bag",
-          "note": "Replaces 4-iron; easier out of the rough",
-          "shaft": "Project X Catalyst 75",
-          "flex": "6.0",
-          "weight": 75
-        },
-        {
           "key": "7W",
           "label": "7 Wood",
           "model": "Callaway Quantum Max D",
@@ -202,6 +191,22 @@
           "model": "L.A.B. Golf",
           "loft": null,
           "equiv": "Putter"
+        }
+      ]
+    },
+    {
+      "name": "Spares (not in the bag)",
+      "clubs": [
+        {
+          "key": "3H",
+          "label": "3 Hybrid",
+          "model": "Callaway Mavrik",
+          "loft": 18,
+          "group": "Top of the bag",
+          "note": "Out of the bag from Dec 2026: the 5W won the 5W vs 3H test (201 vs ~175 carry). Kept as a spare; replaced the 4-iron, easier out of the rough.",
+          "shaft": "Project X Catalyst 75",
+          "flex": "6.0",
+          "weight": 75
         }
       ]
     }
