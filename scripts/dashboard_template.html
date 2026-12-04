@@ -542,7 +542,11 @@ function analyze(s){
     const medC = median(src[k].map(r=>r.carry));
     const shots = src[k].map(r=>({...r, key:k, f2p:(r.face!=null&&r.path!=null)?+(r.face-r.path).toFixed(1):null,
       mishit: src[k].length>=3 && ((r.launch!=null && r.launch<8) || (r.carry!=null && medC && r.carry<0.6*medC)),
-      suspect:(loftOf(k)>=24 && r.smash>1.38) || (loftOf(k)>=27 && loftOf(k)<=41 && r.backSpin<2500)}));
+      // suspect = likely sensor misread. A smash over 1.38 points to an under-read club speed, which only skews
+      // speed/smash stats (carry comes from ball speed, launch and spin). Under 2,500 rpm on a 7i–PW is a spin misread,
+      // which does inflate carry, so only that kind (spinSuspect) is kept out of the yardages.
+      suspect:(loftOf(k)>=24 && r.smash>1.38) || (loftOf(k)>=27 && loftOf(k)<=41 && r.backSpin<2500),
+      spinSuspect: loftOf(k)>=27 && loftOf(k)<=41 && r.backSpin<2500}));
     const good = shots.filter(r=>!r.mishit);
     const g = p => good.map(r=>r[p]);
     const cs = mean(g("clubSpeed"));
@@ -905,6 +909,23 @@ function recencyWeights(n){
   const raw = Array.from({length:n-1}, (_,j)=>Math.pow(.5, n-2-j)), t = raw.reduce((a,b)=>a+b,0);
   return [...raw.map(r=>.5*r/t), .5];
 }
+/* Yardage weights. Walk back from the latest session while each older session's average carry agrees with the
+   recent block (within 2 standard errors, at least 5 yd). Agreeing recent sessions share 95% of the weight (newer a
+   little more); anything older, e.g. before a swing or setup change, shares 5%. With no agreement, fall back to plain
+   recency (latest 50%). */
+function consistencyWeights(carries){
+  const n = carries.length; if (n <= 1) return n ? [1] : [];
+  const st = c => { const m = mean(c), v = c.length>1 ? c.reduce((a,x)=>a+(x-m)**2,0)/(c.length-1) : 15**2; return {m, se2: Math.max(v, 4**2)/c.length}; };
+  let start = n-1;
+  while (start > 0){
+    const blk = st(carries.slice(start).flat()), cand = st(carries[start-1]);
+    if (Math.abs(cand.m - blk.m) <= Math.max(5, 2*Math.sqrt(blk.se2 + cand.se2))) start--; else break;
+  }
+  if (start === n-1) return recencyWeights(n);
+  const recent = Array.from({length:n-start}, (_,j)=>Math.pow(.8, n-1-start-j)), rt = recent.reduce((a,b)=>a+b,0);
+  const old = recencyWeights(start).map(x=>x*.05), share = start ? .95 : 1;
+  return [...old, ...recent.map(r=>share*r/rt)];
+}
 const exclCount = (A, k) => (A.meta.exclude||[]).filter(x=>!k || x.startsWith(k+"_")).length;
 function metricSeries(m){
   return ALL.map((A,i)=>{
@@ -958,16 +979,16 @@ function ranksHTML(){
 }
 
 /* ================= YARDAGE CARD (Bag tab) =================
-   Recency-weighted pool of good-contact shots per club (each session weighted like the ranks, split across its shots).
+   Pool of good-contact shots per club, weighted by consistencyWeights (recent sessions that agree dominate; split across shots).
    Wedges with trajectory windows are split into low and full by carry. Rings: 68% and 95% of shots for a normal spread. */
 function wedgeSplit(k){
   const W = (DATA.drills?.wedgeShots||[]).filter(w=>w.club===k && w.carry), lo = W.find(w=>/low/i.test(w.type)), hi = W.find(w=>!/low/i.test(w.type));
   return lo && hi ? {lo, hi} : null;
 }
 function yardStats(k, keep=()=>true){
-  const S = ALL.map((A,i)=>({i, A, sh:(A.clubs[k]?.casual ? [] : A.clubs[k]?.good||[]).filter(r=>!r.suspect && r.carry!=null && keep(r))})).filter(x=>x.sh.length);
+  const S = ALL.map((A,i)=>({i, A, sh:(A.clubs[k]?.casual ? [] : A.clubs[k]?.good||[]).filter(r=>!r.spinSuspect && r.carry!=null && keep(r))})).filter(x=>x.sh.length);
   if (!S.length) return null;
-  const w = recencyWeights(S.length), pts = S.flatMap((x,j)=>x.sh.map(r=>({r, w:w[j]/x.sh.length, latest: j===S.length-1})));
+  const w = consistencyWeights(S.map(x=>x.sh.map(r=>r.carry))), pts = S.flatMap((x,j)=>x.sh.map(r=>({r, w:w[j]/x.sh.length, latest: j===S.length-1})));
   const W = pts.reduce((a,p)=>a+p.w,0), wm = g => pts.reduce((a,p)=>a+p.w*(g(p.r)??0),0)/W;
   const wsd = (g, mu) => Math.sqrt(pts.reduce((a,p)=>a+p.w*((g(p.r)??mu)-mu)**2,0)/W);
   const carry = wm(r=>r.carry), total = wm(r=>r.total??r.carry), side = wm(r=>r.side??0);
@@ -1036,7 +1057,7 @@ function yardagesHTML(){
     <div class="head"><div><h2>Yardages</h2><p class="sub">Good-contact shots · sim yardages</p></div><button class="btn icon" id="yClose" aria-label="Close">✕</button></div>
     <div class="yrow yhead"><div>Club</div><div>Pattern</div><div>Carry</div><div>±</div><div>68%</div><div>95%</div><div>Total</div><div>Finishes</div><div></div></div>
     ${body}
-    <p class="muted small" style="margin:12px 0 0">± = carry spread (one standard deviation). 68% / 95% = the carry range that share of your shots lands in. Pattern: dots are shots (bright = latest session), inner ring holds 68% of shots, outer ring 95%, dashed line is the target. Finishes = average distance left (L) or right (R) of target. <span class="roll">Green</span> = expected roll after landing for wedges. ▲/▼ = latest session's carry vs earlier ones. Hover or tap <span class="iicon">i</span> for peak height, landing angle, spin, side spread and mishits. Recent sessions are weighted most.</p></div>`;
+    <p class="muted small" style="margin:12px 0 0">Carries blend your sessions: recent sessions that agree with each other count for 95%, older ones (e.g. before a setup change) for 5%; if the latest session doesn't agree with the ones before it, it counts for half. ± = carry spread (one standard deviation). 68% / 95% = the carry range that share of your shots lands in. Pattern: dots are shots (bright = latest session), inner ring holds 68% of shots, outer ring 95%, dashed line is the target. Finishes = average distance left (L) or right (R) of target. <span class="roll">Green</span> = expected roll after landing for wedges. ▲/▼ = latest session's carry vs earlier ones. Hover or tap <span class="iicon">i</span> for peak height, landing angle, spin, side spread and mishits. Recent sessions are weighted most.</p></div>`;
 }
 const yEl = (() => { const d = document.createElement("div"); d.id = "ymodal"; d.className = "viewer"; d.hidden = true; document.body.appendChild(d); return d; })();
 function openYardages(){ yEl.innerHTML = yardagesHTML(); yEl.hidden = false; document.body.style.overflow = "hidden"; $("yClose").onclick = closeYardages; }
