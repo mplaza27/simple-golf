@@ -911,8 +911,8 @@ function recencyWeights(n){
 }
 /* Yardage weights. Walk back from the latest session while each older session's average carry agrees with the
    recent block (within 2 standard errors, at least 5 yd). Agreeing recent sessions share 95% of the weight (newer a
-   little more); anything older, e.g. before a swing or setup change, shares 5%. With no agreement, fall back to plain
-   recency (latest 50%). */
+   little more); anything older, e.g. before a swing or setup change, shares 5%. If the latest session agrees with none
+   before it (e.g. right after a setup change), it counts for 85% and older ones share 15%. */
 function consistencyWeights(carries){
   const n = carries.length; if (n <= 1) return n ? [1] : [];
   const st = c => { const m = mean(c), v = c.length>1 ? c.reduce((a,x)=>a+(x-m)**2,0)/(c.length-1) : 15**2; return {m, se2: Math.max(v, 4**2)/c.length}; };
@@ -921,7 +921,7 @@ function consistencyWeights(carries){
     const blk = st(carries.slice(start).flat()), cand = st(carries[start-1]);
     if (Math.abs(cand.m - blk.m) <= Math.max(5, 2*Math.sqrt(blk.se2 + cand.se2))) start--; else break;
   }
-  if (start === n-1) return recencyWeights(n);
+  if (start === n-1) return [...recencyWeights(n-1).map(x=>x*.15), .85];   // latest stands alone: trust it at 85%
   const recent = Array.from({length:n-start}, (_,j)=>Math.pow(.8, n-1-start-j)), rt = recent.reduce((a,b)=>a+b,0);
   const old = recencyWeights(start).map(x=>x*.05), share = start ? .95 : 1;
   return [...old, ...recent.map(r=>share*r/rt)];
@@ -1057,7 +1057,7 @@ function yardagesHTML(){
     <div class="head"><div><h2>Yardages</h2><p class="sub">Good-contact shots · sim yardages</p></div><button class="btn icon" id="yClose" aria-label="Close">✕</button></div>
     <div class="yrow yhead"><div>Club</div><div>Pattern</div><div>Carry</div><div>±</div><div>68%</div><div>95%</div><div>Total</div><div>Finishes</div><div></div></div>
     ${body}
-    <p class="muted small" style="margin:12px 0 0">Carries blend your sessions: recent sessions that agree with each other count for 95%, older ones (e.g. before a setup change) for 5%; if the latest session doesn't agree with the ones before it, it counts for half. ± = carry spread (one standard deviation). 68% / 95% = the carry range that share of your shots lands in. Pattern: dots are shots (bright = latest session), inner ring holds 68% of shots, outer ring 95%, dashed line is the target. Finishes = average distance left (L) or right (R) of target. <span class="roll">Green</span> = expected roll after landing for wedges. ▲/▼ = latest session's carry vs earlier ones. Hover or tap <span class="iicon">i</span> for peak height, landing angle, spin, side spread and mishits. Recent sessions are weighted most.</p></div>`;
+    <p class="muted small" style="margin:12px 0 0">Carries blend your sessions: recent sessions that agree with each other count for 95%, older ones (e.g. before a setup change) for 5%; if the latest session doesn't agree with the ones before it, it still counts for 85%. ± = carry spread (one standard deviation). 68% / 95% = the carry range that share of your shots lands in. Pattern: dots are shots (bright = latest session), inner ring holds 68% of shots, outer ring 95%, dashed line is the target. Finishes = average distance left (L) or right (R) of target. <span class="roll">Green</span> = expected roll after landing for wedges. ▲/▼ = latest session's carry vs earlier ones. Hover or tap <span class="iicon">i</span> for peak height, landing angle, spin, side spread and mishits. Recent sessions are weighted most.</p></div>`;
 }
 const yEl = (() => { const d = document.createElement("div"); d.id = "ymodal"; d.className = "viewer"; d.hidden = true; document.body.appendChild(d); return d; })();
 function openYardages(){ yEl.innerHTML = yardagesHTML(); yEl.hidden = false; document.body.style.overflow = "hidden"; $("yClose").onclick = closeYardages; }
