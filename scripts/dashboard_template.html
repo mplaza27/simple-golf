@@ -104,6 +104,7 @@
   .dot{width:8px;height:8px;border-radius:50%;margin-top:8px;background:var(--faint)}
   .dot.bad{background:var(--bad)} .dot.warn{background:var(--warn)} .dot.good{background:var(--good)} .dot.info{background:var(--info)}
   .notes{font-size:14px;color:var(--ink2)}
+  .card.coach{border-color:var(--green);box-shadow:inset 3px 0 0 var(--green)} .card.coach h2{color:var(--green)} .card.coach details{margin-top:12px} .card.coach h3{margin:14px 0 6px;font-size:14px}
   .notes h3,.notes h4,.notes h5{font-size:14px;color:var(--sand);margin:14px 0 4px}
   .notes ul{padding-left:18px;margin:4px 0} .notes li{margin:3px 0} .notes p{margin:6px 0} .notes strong{color:var(--ink)}
   code{font-family:var(--mono);background:var(--panel2);padding:1px 6px;border-radius:4px;font-size:12.5px}
@@ -715,11 +716,11 @@ function renderSession(){
     <section class="card">
       <div class="head"><h2>Work on</h2></div>
       <ol class="focus">${top.map((t,i)=>`<li><div class="i">${i+1}</div><div><b>${t.t}</b><span>${t.b}</span></div></li>`).join("")}</ol>
-      <details><summary>All findings${s.review?" and coach notes":""}</summary>
+      <details><summary>All findings</summary>
         <ul class="findings">${F.map(x=>`<li><span class="dot ${x.sev}"></span><span><b>${x.t}.</b> ${x.b}</span></li>`).join("")}</ul>
-        ${s.review?`<div class="notes">${s.review}</div>`:""}
       </details>
     </section>
+    ${s.review?`<section class="card coach"><div class="head"><h2>Coach's notes</h2><span class="muted small">this session</span></div><div class="notes">${s.review}</div></section>`:""}
     <section class="card">
       <div class="head"><h2>How you compare</h2><span class="muted small">Grades are weighted to your ${HCP} handicap: C = playing to it</span></div>
       <div class="row-btns" style="margin-bottom:14px">${CC.map(k=>`<button class="btn sm" data-cmp="${k}" aria-pressed="${k===state.cmp}">${sw(k)}${nameOf(k)}</button>`).join("")}</div>
@@ -1435,7 +1436,11 @@ function renderRounds(){
   const mixOf = rs => { const h=holes(rs), b=sum(rs,"birdies")+sum(rs,"eagles")+sum(rs,"aces"); return [["Birdie+",b/h,"#84bcd9"],["Par",sum(rs,"pars")/h,"#9fd07c"],["Bogey",sum(rs,"bogeys")/h,"#e3c97a"],["Double+",sum(rs,"doubleBogeyOrWorse")/h,"#e58a76"]]; };
   const mixBar = rs => `<div class="mixbar">${mixOf(rs).map(([l,v,c])=>`<i style="width:${(v*100).toFixed(1)}%;background:${c}" title="${l} ${pct(v)}"></i>`).join("")}</div>`;
 
-  $("tab-rounds").innerHTML = `
+  const noted = ROUNDS.filter(r=>r.review), lastN = noted[noted.length-1];
+  const rTitle = r => `${esc(r.course)} · ${mLabel(r.month)} · ${r.strokes}${r.holes!==18?` (${r.holes} holes)`:""}`;
+  const coach = lastN ? `<section class="card coach"><div class="head"><h2>Coach's notes</h2><span class="muted small">latest round: ${rTitle(lastN)}</span></div><div class="notes">${lastN.review}</div>
+      ${noted.length>1?`<details><summary>Earlier rounds (${noted.length-1})</summary>${noted.slice(0,-1).reverse().map(r=>`<h3>${rTitle(r)}</h3><div class="notes">${r.review}</div>`).join("")}</details>`:""}</section>` : "";
+  $("tab-rounds").innerHTML = `${coach}
     <div class="head" style="margin:0"><div><h2>Rounds</h2><p class="sub">${ROUNDS.length} rounds logged in 18Birdies · ${full.length} complete · ${mLabel(months[0])} → ${mLabel(months[months.length-1])}</p></div>
       <span class="note" data-tip="Only the month of each round is published. Partly entered rounds are left out of the stats.">Month only</span></div>
     <section class="stats">

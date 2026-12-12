@@ -151,6 +151,7 @@ def load_session(folder):
 
 
 ROUNDS_FILE = GOLF_DIR / "data" / "birdies" / "rounds.json"
+NOTES_DIR = GOLF_DIR / "data" / "birdies" / "notes"
 ROUND_FIELDS = ["course", "tee", "holes", "complete", "holeStrokes", "strokes", "toPar", "roundHandicap", "stats"]
 
 
@@ -161,6 +162,18 @@ def public_rounds():
     rounds = sorted(json.loads(ROUNDS_FILE.read_text())["rounds"], key=lambda r: r["date"])
     # seq keeps the true order (1 = oldest), even for several rounds in the same month
     out = [{"seq": i, "month": r["date"][:7], **{k: r[k] for k in ROUND_FIELDS if k in r}} for i, r in enumerate(rounds, 1)]
+    # Coach notes: data/birdies/notes/YYYY-MM-DD.md (or YYYY-MM-DD-2.md for a second round that day). Local, git-ignored;
+    # only the rendered text is published, so notes must not mention the exact date.
+    for f in sorted(NOTES_DIR.glob("*.md")) if NOTES_DIR.exists() else []:
+        m = re.fullmatch(r"(\d{4}-\d{2}-\d{2})(?:-(\d+))?", f.stem)
+        same_day = [i for i, r in enumerate(rounds) if m and r["date"][:10] == m.group(1)]
+        k = int(m.group(2) or 1) - 1 if m else 0
+        if not m or k >= len(same_day):
+            print(f"note {f.name}: no matching round, skipped")
+            continue
+        text = f.read_text()
+        assert not re.search(r"\d{4}-\d{2}-\d{2}|\d{1,2}/\d{1,2}", text), f"{f.name}: notes must not contain exact dates"
+        out[same_day[k]]["review"] = md_to_html(text)
     for r in out:  # guard: nothing day-level may reach the public page
         assert re.fullmatch(r"\d{4}-\d{2}", r["month"]) and "date" not in r, r
     return out
