@@ -220,7 +220,7 @@ def build():
         d.mkdir(parents=True, exist_ok=True)
         to = "../" * depth + "index.html#bag/yardage"
         (d / "index.html").write_text(
-            f'<!doctype html><meta charset="utf-8"><title>Yardages</title>'
+            f'<!doctype html><meta charset="utf-8"><title>Yardages</title><link rel="icon" type="image/svg+xml" href="{"../" * depth}favicon.svg">'
             f'<meta http-equiv="refresh" content="0; url={to}"><script>location.replace("{to}")</script>'
             f'<a href="{to}">Yardages</a>\n')
     shots = sum(len(v) for s in sessions for v in s["clubs"].values())
