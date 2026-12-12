@@ -22,6 +22,7 @@ data/
   birdies/MM-DD-YY/      raw 18Birdies exports (git-ignored: they hold your email, phone and friends)
   birdies/rounds.json    sanitized rounds with exact dates (git-ignored; the site only gets the month)
   birdies/tees.json      tee played per round, keyed by date (git-ignored)
+  birdies/notes/         coach notes per round, YYYY-MM-DD.md (git-ignored; shown on the Rounds tab, never with the date)
 scripts/
   download_shots.py      download a session and rebuild the site
   build_dashboard.py     rebuild index.html from data/ + config/ + coaching/
