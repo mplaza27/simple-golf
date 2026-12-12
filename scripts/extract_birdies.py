@@ -2,7 +2,8 @@
 
 Usage: python3 -I scripts/extract_birdies.py
 Reads every data/birdies/<MM-DD-YY>/*archive*.json (raw exports are git-ignored) and writes
-data/birdies/rounds.json with ONLY the round-level fields listed in KEEP_STATS / the round dict below.
+data/birdies/rounds.json with ONLY the round-level fields listed in KEEP_STATS / the round dict below,
+plus each tracked shot's hole, club and distance (no GPS points, no times).
 Everything else is dropped: account details (email, phone, birth year, user id), friends, feed,
 subscription, and internal ids. Newer exports win when the same round appears twice.
 The script refuses to write if the output looks like it contains contact details or a friend's name.
@@ -38,6 +39,37 @@ def load_exports():
     return exports
 
 
+def club_key(st):
+    """18Birdies club -> bag key. Gap wedges carry their loft when you set it (G/46 = AW, G/51 = 51)."""
+    t, n, loft = st.get("type"), str(st.get("number", "")), st.get("loftAngle") or 0
+    if t == "WOOD":
+        return "Dr" if n == "1" else f"{n}W"
+    if t == "HYBRID":
+        return f"{n}H"
+    if t == "IRON":
+        return f"{n}i"
+    if t == "WEDGE":
+        if n == "P":
+            return "PW"
+        if n == "G":
+            return {46: "AW", 51: "51"}.get(round(loft), "GW")
+        return n  # 56, 60
+    if t == "PUTTER":
+        return "Putter"
+    return f"{t}{n}" if t else None
+
+
+def shots_of(r):
+    """Shot-by-shot entries (only when tracked in the app): hole, club and GPS distance in yards.
+    Order within a hole comes from the shot time, which is then dropped; GPS points are never kept."""
+    out = []
+    for e in sorted(r.get("shotEntries") or [], key=lambda e: (e.get("holeNumber") or 0, e.get("timestamp") or 0)):
+        d = e.get("distanceInYards")
+        out.append({"hole": e.get("holeNumber"), "club": club_key(e.get("stickTypeAndNumber") or {}),
+                    "yd": round(d) if isinstance(d, (int, float)) else None})
+    return out
+
+
 def sanitize(export_path):
     data = json.loads(export_path.read_text())["myData"]
     courses = {c["clubId"]: c["name"] for c in data.get("clubData", {}).get("playedClubs", [])}
@@ -59,6 +91,7 @@ def sanitize(export_path):
             "toPar": r.get("score"),
             "roundHandicap": float(hcp) if hcp not in (None, "") else None,
             "stats": {k: stats[k] for k in KEEP_STATS if k in stats},
+            "shots": shots_of(r),
         })
     return data, rounds
 
